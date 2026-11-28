@@ -70,3 +70,15 @@ jobs:
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # 同一份 site/（prod=/，main=/dev/）原样再传一份到腾讯云 EdgeOne Pages（海外加速区，不含大陆）。added 2026-11-28 by Claude Opus 5.5（user 拍板 sing.weebpaint.com 统一走 EdgeOne 海外版）
+      # 上传工具只能传进「直接上传」型项目：第一次传时自动建 moonsinger-site（-a overseas 只在新建时生效）。
+      # edgeone.json 让 EdgeOne 把 .mjs 发成 text/javascript（它默认发 application/octet-stream，浏览器不执行模块）。
+      # 仓库密钥 EDGEONE_API_TOKEN 没填 = 跳过这一步，不影响 GitHub Pages。
+      - name: Deploy to EdgeOne Pages
+        env:
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+        run: |
+          if [ -z "$EDGEONE_API_TOKEN" ]; then echo "没有 EDGEONE_API_TOKEN，跳过 EdgeOne"; exit 0; fi
+          cp main-tree/edgeone.json site/edgeone.json
+          npx -y edgeone@1.7.5 makers deploy site -n moonsinger-site -a overseas -e production -t "$EDGEONE_API_TOKEN"
