@@ -2,7 +2,7 @@
 // created 2026-10-15 by Claude Fable 5.1（刀 4 音源来源接缝：从 src/app/main.ts 原样搬来，行为不变；user 2026-10-08「我后悔自动 embed 音源了，改成弱引用吧，app 可以自己找吗」）。
 //   解析链：歌里嵌的 → 本次已解析的（session）→ 设备留着的子集 → 设备留着的整包 / 家族音源库（按整包 sha256 对条目）→ 切子集核 sha256 → 都没有 = 抛错（没人上场、报出来、人换；不替补）。
 import { _t } from "../i18n/index.ts";
-import { SOUNDS, SOUNDS_SOURCE_DEFAULT, type SoundEntry } from "../gm/sounds.gen.ts";
+import { SOUNDS, SOUNDS_MIRRORS, SOUNDS_SOURCE_DEFAULT, type SoundEntry } from "../gm/sounds.gen.ts";
 import { cachedSound, rememberSound } from "../gm/sound-cache.ts";
 import { subsetSf2 } from "../gm/sf2-subset.ts";
 import type { GmCandidate } from "../format/project.ts";
@@ -27,7 +27,7 @@ export function createSoundSources(o: { progress(msg: string): void; /** 报错�
   /** 这个音源库条目被人在设置里删了（v0.17.25）：解析链自动去拿整包那一步不下载、报「被删了」。人自己点的 fetchSound 不拦（那就是装回来）。 */ removed?(entryId: string): boolean }): SoundSources {
   // 音源库（pwa-sounds）同样一套：先找同源 pwa-sounds/，再用设置里的；只在这次打开里有效
   let source = SOUNDS_SOURCE_DEFAULT;
-  const bases = () => [...new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT])];
+  const bases = () => [...new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];   // 最后是出厂的家族镜像（腾讯 → GitHub；2026-11-28）
   /** 弱引用解析到的子集（本次打开；subsetSha256 → 字节）。 */
   const session = new Map<string, Uint8Array>();
   /** 从音源库拿一个文件：逐个地址试，流式读（报进度），到手对目录里钉的 sha256（不对 = 不用、报出来）。 */

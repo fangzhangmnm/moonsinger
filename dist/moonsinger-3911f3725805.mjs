@@ -6487,7 +6487,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.17.59-2026-11-14";
+var APP_VERSION = "v0.17.60-2026-11-28";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -36656,7 +36656,7 @@ function siteFile(name) {
   };
   switch (name) {
     case "singer-worker":
-      return pick3(() => "singer-worker-9eb2093d5926.mjs");
+      return pick3(() => "singer-worker-061207fb246e.mjs");
     case "mp3-worker":
       return pick3(() => "mp3-worker-da08b4c8433f.mjs");
     case "studio-worklet":
@@ -36664,7 +36664,7 @@ function siteFile(name) {
     case "layout-worker":
       return pick3(() => "layout-worker-77f44b037ce0.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-3711fc9e964c.mjs");
+      return pick3(() => "encode-worker-276d35112315.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -37801,7 +37801,8 @@ var CREDIT_TRANSLATIONS = {
 };
 
 // src/gm/sounds.gen.ts
-var SOUNDS_SOURCE_DEFAULT = "https://fangzhangmnm.github.io/pwa-sounds";
+var SOUNDS_MIRRORS = ["https://sounds.weebpaint.com", "https://fangzhangmnm.github.io/pwa-sounds"];
+var SOUNDS_SOURCE_DEFAULT = SOUNDS_MIRRORS[0];
 var SOUNDS = {
   "generaluser-gs-2.0.3": {
     "id": "generaluser-gs-2.0.3",
@@ -38378,7 +38379,7 @@ var LibRemovedError = class extends Error {
 // src/sources/sounds.ts
 function createSoundSources(o10) {
   let source = SOUNDS_SOURCE_DEFAULT;
-  const bases = () => [.../* @__PURE__ */ new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT])];
+  const bases = () => [.../* @__PURE__ */ new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];
   const session = /* @__PURE__ */ new Map();
   async function fetchSound(e10, onProgress) {
     const hit2 = await cachedSound(e10.sha256);
@@ -38604,7 +38605,8 @@ async function fetchLink(plan, o10 = {}) {
 }
 
 // src/sources/models.ts
-var MODEL_SOURCE_DEFAULT = "https://fangzhangmnm.github.io/pwa-models";
+var MODEL_MIRRORS = ["https://models.weebpaint.com", "https://fangzhangmnm.github.io/pwa-models"];
+var MODEL_SOURCE_DEFAULT = MODEL_MIRRORS[0];
 function createModelSources() {
   let source = MODEL_SOURCE_DEFAULT;
   return {
@@ -38614,7 +38616,7 @@ function createModelSources() {
     set source(v) {
       source = v.trim() || MODEL_SOURCE_DEFAULT;
     },
-    bases: () => [.../* @__PURE__ */ new Set([new URL("pwa-models", location.href).href, source.trim().replace(/\/+$/, "") || MODEL_SOURCE_DEFAULT])]
+    bases: () => [.../* @__PURE__ */ new Set([new URL("pwa-models", location.href).href, source.trim().replace(/\/+$/, "") || MODEL_SOURCE_DEFAULT, ...MODEL_MIRRORS])]
   };
 }
 
@@ -48394,7 +48396,7 @@ ${tg2.fx}`);
 
 // src/core/version.ts
 var CORE_VERSION = "0.2.5";
-var CORE_HASH = true ? "991927f71e6e8c93" : "dev";
+var CORE_HASH = true ? "44412a6d293d4adc" : "dev";
 var coreInfo = () => ({ version: CORE_VERSION, hash: CORE_HASH });
 
 // src/ui/md-lite.ts
@@ -69887,4 +69889,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-6ac992b37f8e.mjs.map
+//# sourceMappingURL=moonsinger-3911f3725805.mjs.map

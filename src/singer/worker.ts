@@ -61,6 +61,7 @@ import { encodeTokens } from "@internal/read-aloud/backend/piper-plus/encode.js"
 import { createChineseG2p } from "@internal/read-aloud/backend/piper-plus/zh-g2p.js";
 import { createEnglishG2p } from "@internal/read-aloud/backend/piper-plus/en-g2p.js";
 import { packPlan, removedWhy } from "../sources/removed.ts";
+import { MODEL_MIRRORS } from "../sources/models.ts";
 
 // ── 内存监控（刀 6；user「负载和内存监控防闪退 做」）：WASM 的堆是 WebAssembly.Memory，只涨不落——在实例化那一刻把它记下来，之后随时能读 buffer.byteLength。
 //   ort / OpenJTalk / WORLD 三块都经 WebAssembly.instantiate(Streaming) 起来（emscripten 的 memory 走 imports.env.memory，别的走 exports），这里一处全接住。
@@ -95,7 +96,7 @@ const hostPacks = new Map<string, Blob[]>();
 // ── 模型包 ──
 // 模型源 = 宿主随请求给的候选列表（ADR-0006 ③：界面上能改、出厂预填；user 2026-10-07「i might worry about hardcode my gh link…」）；
 // 主机只是运输，字节先对内嵌清单的哈希。没给就用出厂默认（家族模型仓，黄线区白名单 ②）。
-let bases: string[] = ["https://fangzhangmnm.github.io/pwa-models"];
+let bases: string[] = [...MODEL_MIRRORS];   // 腾讯 → GitHub（src/sources/models.ts；2026-11-28）
 /** 小月相被人删了（设置「音源」页；最近一次请求带来的）：缺包时不下载。 */
 let blocked = false;
 const store = createPackStore({ packs: PACKS });
