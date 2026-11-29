@@ -76,6 +76,7 @@ import "./note-name-outlets.test.ts";   // 给人看的音名的出口两类：�
 import "./chord-text.test.ts";   // 和弦标里的升降号贴着所属的字（v0.17.34）
 import "./acc-color.test.ts";   // 音头是什么颜色，它自己的升降号就是什么颜色（v0.17.36）
 import "./settings-libs.test.ts";   // 设置的音源 / 维护两页：钮碰的存储对白名单、维护页不删库、不 import 歌库 / 同步（13-2）
+import "./sound-mirror.test.ts";   // 音源镜像的切片约定：整文件拿不到就拼 .part-NNN（腾讯镜像单文件上限，2026-11-28）
 import "./gm-format.test.ts";
 import "./sounds.test.ts";
 import "./synth-wasm.test.ts";
