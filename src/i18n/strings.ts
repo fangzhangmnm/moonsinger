@@ -2245,7 +2245,6 @@ export const S = {
   "这个文件超过 {mb} MB，不像一首歌，没打开。": { en: "This file is over {mb} MB, too big for a song, so it wasn’t opened." },
   "小月相被你删了": { en: "Tsukuyomi-chan was deleted by you" },
   "乐器音色库被你删了": { en: "The instrument library was deleted by you" },
-  "大小不对（{n} ≠ {bytes}）": { en: "Wrong size ({n} ≠ {bytes})" },
   "比目录里说的大": { en: "Larger than the catalog says" },
   "大小不对（{o} ≠ {bytes}）": { en: "Wrong size ({o} ≠ {bytes})" },
   "内容和目录里钉的不一样（sha256 {p}… ≠ {p2}…），没有用它": { en: "Content differs from the hash pinned in the catalog (sha256 {p}… ≠ {p2}…), so it wasn't used" },

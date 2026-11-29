@@ -23,6 +23,33 @@ export interface SoundSources {
   session: { keep(sha256: string, bytes: Uint8Array): void; drop(sha256: string): void; has(sha256: string): boolean; get(sha256: string): Uint8Array | undefined };
 }
 
+/** 音源镜像的切片大小（pwa-sounds README：超过它的文件在有单文件上限的镜像上切成 .part-NNN）。 */
+const PART_BYTES = 24 * 1024 * 1024;
+/** 从一个镜像拿一个文件（正好 bytes 字节）：先要整个文件；拿不到再按「切片」约定拼：<文件>.part-000、.part-001…，每片 PART_BYTES，
+ *  按序接上就是原文件（腾讯云 EdgeOne 镜像单文件有上限，超过 24 MiB 的在那边是切开放的；pwa-sounds README。added by Claude Opus 5.5 2026-11-28）。
+ *  调用方照样核整文件 sha256，所以切不切对信任没影响。 */
+export async function fetchFromMirror(base: string, file: string, bytes: number, onProgress: (done: number) => void): Promise<Uint8Array> {
+  const out = new Uint8Array(bytes);
+  try { await streamInto(`${base}/${file}`, out, 0, bytes, onProgress); return out; }
+  catch (whole) {
+    if (bytes <= PART_BYTES) throw whole;
+    let o = 0;
+    for (let i = 0; o < bytes; i++) o = await streamInto(`${base}/${file}.part-${String(i).padStart(3, "0")}`, out, o, Math.min(bytes, o + PART_BYTES), onProgress);
+    return out;
+  }
+}
+/** 把一个地址的字节流式写进 out[from, to)；长度必须正好 to - from。返回 to。 */
+async function streamInto(url: string, out: Uint8Array, from: number, to: number, onProgress: (done: number) => void): Promise<number> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let o = from;
+  const rd = res.body?.getReader();
+  if (!rd) { const b = new Uint8Array(await res.arrayBuffer()); if (from + b.length > to) throw new Error(_t("比目录里说的大")); out.set(b, from); o = from + b.length; onProgress(o); }
+  else for (;;) { const { done, value } = await rd.read(); if (done) break; if (o + value.length > to) throw new Error(_t("比目录里说的大")); out.set(value, o); o += value.length; onProgress(o); }
+  if (o !== to) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o: o - from, bytes: to - from }));
+  return o;
+}
+
 export function createSoundSources(o: { progress(msg: string): void; /** 报错里提到的「谁」：光标所在声部的名字（原来的措辞）。 */ roleLabel(): string;
   /** 这个音源库条目被人在设置里删了（v0.17.25）：解析链自动去拿整包那一步不下载、报「被删了」。人自己点的 fetchSound 不拦（那就是装回来）。 */ removed?(entryId: string): boolean }): SoundSources {
   // 音源库（pwa-sounds）同样一套：先找同源 pwa-sounds/，再用设置里的；只在这次打开里有效
@@ -41,12 +68,7 @@ export function createSoundSources(o: { progress(msg: string): void; /** 报错�
         if (base === sameSite) {   // 同站点那一份 = resources.ts（官网 / itch = fetch；备用版 = 文件夹里的老实脚本；2026-11-03 家族工单 A）
           out = await getBytes(`pwa-sounds/${e.file}`, { onProgress: (d) => onProgress(d) }); o = out.length;
         } else {
-          const res = await fetch(`${base}/${e.file}`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          out = new Uint8Array(e.bytes); o = 0;
-          const rd = res.body?.getReader();
-          if (!rd) { const b = new Uint8Array(await res.arrayBuffer()); if (b.length !== e.bytes) throw new Error(_t("大小不对（{n} ≠ {bytes}）", { n: b.length, bytes: e.bytes })); out.set(b); o = b.length; }
-          else for (;;) { const { done, value } = await rd.read(); if (done) break; if (o + value.length > e.bytes) throw new Error(_t("比目录里说的大")); out.set(value, o); o += value.length; onProgress(o); }
+          out = await fetchFromMirror(base, e.file, e.bytes, onProgress); o = out.length;
         }
         if (o !== e.bytes) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o, bytes: e.bytes }));
         const got = await sha256Hex(out);

@@ -5824,7 +5824,6 @@ var S = {
   "\u8FD9\u4E2A\u6587\u4EF6\u8D85\u8FC7 {mb} MB\uFF0C\u4E0D\u50CF\u4E00\u9996\u6B4C\uFF0C\u6CA1\u6253\u5F00\u3002": { en: "This file is over {mb} MB, too big for a song, so it wasn\u2019t opened." },
   "\u5C0F\u6708\u76F8\u88AB\u4F60\u5220\u4E86": { en: "Tsukuyomi-chan was deleted by you" },
   "\u4E50\u5668\u97F3\u8272\u5E93\u88AB\u4F60\u5220\u4E86": { en: "The instrument library was deleted by you" },
-  "\u5927\u5C0F\u4E0D\u5BF9\uFF08{n} \u2260 {bytes}\uFF09": { en: "Wrong size ({n} \u2260 {bytes})" },
   "\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927": { en: "Larger than the catalog says" },
   "\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09": { en: "Wrong size ({o} \u2260 {bytes})" },
   "\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83": { en: "Content differs from the hash pinned in the catalog (sha256 {p}\u2026 \u2260 {p2}\u2026), so it wasn't used" },
@@ -6487,7 +6486,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.17.60-2026-11-28";
+var APP_VERSION = "v0.17.61-2026-11-28";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -36656,15 +36655,15 @@ function siteFile(name) {
   };
   switch (name) {
     case "singer-worker":
-      return pick3(() => "singer-worker-061207fb246e.mjs");
+      return pick3(() => "singer-worker-7c594cef2c96.mjs");
     case "mp3-worker":
       return pick3(() => "mp3-worker-da08b4c8433f.mjs");
     case "studio-worklet":
       return pick3(() => "studio-worklet-3c8e50977d99.mjs");
     case "layout-worker":
-      return pick3(() => "layout-worker-77f44b037ce0.mjs");
+      return pick3(() => "layout-worker-5da62271dc48.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-276d35112315.mjs");
+      return pick3(() => "encode-worker-d3fc13628748.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -38377,6 +38376,41 @@ var LibRemovedError = class extends Error {
 };
 
 // src/sources/sounds.ts
+var PART_BYTES = 24 * 1024 * 1024;
+async function fetchFromMirror(base2, file, bytes, onProgress) {
+  const out = new Uint8Array(bytes);
+  try {
+    await streamInto(`${base2}/${file}`, out, 0, bytes, onProgress);
+    return out;
+  } catch (whole) {
+    if (bytes <= PART_BYTES) throw whole;
+    let o10 = 0;
+    for (let i10 = 0; o10 < bytes; i10++) o10 = await streamInto(`${base2}/${file}.part-${String(i10).padStart(3, "0")}`, out, o10, Math.min(bytes, o10 + PART_BYTES), onProgress);
+    return out;
+  }
+}
+async function streamInto(url, out, from, to2, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let o10 = from;
+  const rd2 = res.body?.getReader();
+  if (!rd2) {
+    const b3 = new Uint8Array(await res.arrayBuffer());
+    if (from + b3.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
+    out.set(b3, from);
+    o10 = from + b3.length;
+    onProgress(o10);
+  } else for (; ; ) {
+    const { done: done2, value } = await rd2.read();
+    if (done2) break;
+    if (o10 + value.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
+    out.set(value, o10);
+    o10 += value.length;
+    onProgress(o10);
+  }
+  if (o10 !== to2) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o10 - from, bytes: to2 - from }));
+  return o10;
+}
 function createSoundSources(o10) {
   let source = SOUNDS_SOURCE_DEFAULT;
   const bases = () => [.../* @__PURE__ */ new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];
@@ -38393,24 +38427,8 @@ function createSoundSources(o10) {
           out = await getBytes(`pwa-sounds/${e10.file}`, { onProgress: (d3) => onProgress(d3) });
           o11 = out.length;
         } else {
-          const res = await fetch(`${base2}/${e10.file}`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          out = new Uint8Array(e10.bytes);
-          o11 = 0;
-          const rd2 = res.body?.getReader();
-          if (!rd2) {
-            const b3 = new Uint8Array(await res.arrayBuffer());
-            if (b3.length !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{n} \u2260 {bytes}\uFF09", { n: b3.length, bytes: e10.bytes }));
-            out.set(b3);
-            o11 = b3.length;
-          } else for (; ; ) {
-            const { done: done2, value } = await rd2.read();
-            if (done2) break;
-            if (o11 + value.length > e10.bytes) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
-            out.set(value, o11);
-            o11 += value.length;
-            onProgress(o11);
-          }
+          out = await fetchFromMirror(base2, e10.file, e10.bytes, onProgress);
+          o11 = out.length;
         }
         if (o11 !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o11, bytes: e10.bytes }));
         const got2 = await sha256Hex3(out);
@@ -69889,4 +69907,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-3911f3725805.mjs.map
+//# sourceMappingURL=moonsinger-72bc3da1356e.mjs.map
