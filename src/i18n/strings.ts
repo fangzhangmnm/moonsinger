@@ -2256,6 +2256,7 @@ export const S = {
   "内容和目录里钉的不一样（sha256 {p}… ≠ {p2}…），没有用它": { en: "Content differs from the hash pinned in the catalog (sha256 {p}… ≠ {p2}…), so it wasn't used" },
   "「{name}」拿不到（试过 {p}）。最后一次：{last}。可以在设置里换音源库来源，或从本机 .sf2 文件选。": { en: "Couldn't get “{name}” (tried {p}). Last attempt: {last}. You can change the sound library source in Settings, or choose from a local .sf2 file." },
   "「{name}」的声音（{path}）没随这首歌带来": { en: "The sound of “{name}” ({path}) didn't come with this song" },
+  "第一次用「{name}」：正在下载 {mb} MB，{pct}%。下完存在这台设备上，以后不用再下。": { en: "First use of “{name}”: downloading {mb} MB, {pct}%. It stays on this device afterwards, so this only happens once." },
   "找「{name}」的声音：下载 {name2} {bytes}%": { en: "Finding the sound of “{name}”: downloading {name2} {bytes}%" },
   "「{name}」的声音没随歌带（弱引用），这台设备和家族音源库里也没有它来自的「{name2}」（sha256 {p}…）。点谱前面的「{p2}」，给它「找文件…」，或换一个「谁来演」": { en: "The sound of “{name}” didn't come with the song (weak reference), and “{name2}” (sha256 {p}…) isn't on this device or in the family sound library either. Tap “{p2}” at the front of the score, “Find file…”, or change “Who performs”" },
   "从「{name}」切出来的「{name2}」和歌里记的不一样（sha256 {p}… ≠ {p2}…），没有用它": { en: "“{name2}” cut from “{name}” differs from what the song records (sha256 {p}… ≠ {p2}…), so it wasn't used" },

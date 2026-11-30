@@ -5835,6 +5835,7 @@ var S = {
   "\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83": { en: "Content differs from the hash pinned in the catalog (sha256 {p}\u2026 \u2260 {p2}\u2026), so it wasn't used" },
   "\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002": { en: "Couldn't get \u201C{name}\u201D (tried {p}). Last attempt: {last}. You can change the sound library source in Settings, or choose from a local .sf2 file." },
   "\u300C{name}\u300D\u7684\u58F0\u97F3\uFF08{path}\uFF09\u6CA1\u968F\u8FD9\u9996\u6B4C\u5E26\u6765": { en: "The sound of \u201C{name}\u201D ({path}) didn't come with this song" },
+  "\u7B2C\u4E00\u6B21\u7528\u300C{name}\u300D\uFF1A\u6B63\u5728\u4E0B\u8F7D {mb} MB\uFF0C{pct}%\u3002\u4E0B\u5B8C\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u4EE5\u540E\u4E0D\u7528\u518D\u4E0B\u3002": { en: "First use of \u201C{name}\u201D: downloading {mb} MB, {pct}%. It stays on this device afterwards, so this only happens once." },
   "\u627E\u300C{name}\u300D\u7684\u58F0\u97F3\uFF1A\u4E0B\u8F7D {name2} {bytes}%": { en: "Finding the sound of \u201C{name}\u201D: downloading {name2} {bytes}%" },
   "\u300C{name}\u300D\u7684\u58F0\u97F3\u6CA1\u968F\u6B4C\u5E26\uFF08\u5F31\u5F15\u7528\uFF09\uFF0C\u8FD9\u53F0\u8BBE\u5907\u548C\u5BB6\u65CF\u97F3\u6E90\u5E93\u91CC\u4E5F\u6CA1\u6709\u5B83\u6765\u81EA\u7684\u300C{name2}\u300D\uFF08sha256 {p}\u2026\uFF09\u3002\u70B9\u8C31\u524D\u9762\u7684\u300C{p2}\u300D\uFF0C\u7ED9\u5B83\u300C\u627E\u6587\u4EF6\u2026\u300D\uFF0C\u6216\u6362\u4E00\u4E2A\u300C\u8C01\u6765\u6F14\u300D": { en: "The sound of \u201C{name}\u201D didn't come with the song (weak reference), and \u201C{name2}\u201D (sha256 {p}\u2026) isn't on this device or in the family sound library either. Tap \u201C{p2}\u201D at the front of the score, \u201CFind file\u2026\u201D, or change \u201CWho performs\u201D" },
   "\u4ECE\u300C{name}\u300D\u5207\u51FA\u6765\u7684\u300C{name2}\u300D\u548C\u6B4C\u91CC\u8BB0\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83": { en: "\u201C{name2}\u201D cut from \u201C{name}\u201D differs from what the song records (sha256 {p}\u2026 \u2260 {p2}\u2026), so it wasn't used" },
@@ -6492,7 +6493,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.18.1-2026-11-29";
+var APP_VERSION = "v0.18.2-2026-11-30";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -36827,15 +36828,15 @@ function siteFile(name) {
   };
   switch (name) {
     case "singer-worker":
-      return pick3(() => "singer-worker-ee9b002209f6.mjs");
+      return pick3(() => "singer-worker-09c6fd021009.mjs");
     case "mp3-worker":
       return pick3(() => "mp3-worker-da08b4c8433f.mjs");
     case "studio-worklet":
       return pick3(() => "studio-worklet-3c8e50977d99.mjs");
     case "layout-worker":
-      return pick3(() => "layout-worker-cd736c88a5f7.mjs");
+      return pick3(() => "layout-worker-8903cb643564.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-d12230122925.mjs");
+      return pick3(() => "encode-worker-74313186399f.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -38591,27 +38592,39 @@ function createSoundSources(o10) {
     const hit2 = await cachedSound(e10.sha256);
     if (hit2) return hit2;
     let last2 = "";
-    const sameSite = bases()[0];
-    for (const base2 of bases()) {
-      try {
-        let out, o11;
-        if (base2 === sameSite) {
-          out = await getBytes(`pwa-sounds/${e10.file}`, { onProgress: (d3) => onProgress(d3) });
-          o11 = out.length;
-        } else {
-          out = await fetchFromMirror(base2, e10.file, e10.bytes, onProgress);
-          o11 = out.length;
-        }
-        if (o11 !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o11, bytes: e10.bytes }));
-        const got2 = await sha256Hex3(out);
-        if (got2 !== e10.sha256) throw new Error(_t("\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83", { p: got2.slice(0, 12), p2: e10.sha256.slice(0, 12) }));
-        await rememberSound(e10.sha256, out, true);
-        return out;
-      } catch (err2) {
-        last2 = `${base2}\uFF1A${err2.message}`;
-      }
+    const sameSite = bases()[0], report = onProgress;
+    onProgress = (d3) => {
+      report(d3);
+      o10.downloading?.(e10, Math.min(100, Math.round(d3 / e10.bytes * 100)));
+    };
+    o10.downloading?.(e10, 0);
+    try {
+      return await fetchNet();
+    } finally {
+      o10.downloading?.(e10, null);
     }
-    throw new Error(_t("\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002", { name: e10.name, p: bases().join("\u3001"), last: last2 }));
+    async function fetchNet() {
+      for (const base2 of bases()) {
+        try {
+          let out, o11;
+          if (base2 === sameSite) {
+            out = await getBytes(`pwa-sounds/${e10.file}`, { onProgress: (d3) => onProgress(d3) });
+            o11 = out.length;
+          } else {
+            out = await fetchFromMirror(base2, e10.file, e10.bytes, onProgress);
+            o11 = out.length;
+          }
+          if (o11 !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o11, bytes: e10.bytes }));
+          const got2 = await sha256Hex3(out);
+          if (got2 !== e10.sha256) throw new Error(_t("\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83", { p: got2.slice(0, 12), p2: e10.sha256.slice(0, 12) }));
+          await rememberSound(e10.sha256, out, true);
+          return out;
+        } catch (err2) {
+          last2 = `${base2}\uFF1A${err2.message}`;
+        }
+      }
+      throw new Error(_t("\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002", { name: e10.name, p: bases().join("\u3001"), last: last2 }));
+    }
   }
   async function resolveGmBytes(g3) {
     if (g3.bytes) return g3.bytes;
@@ -64851,7 +64864,28 @@ $2("partSel").addEventListener("change", (e10) => {
   updateChrome();
 });
 var embedSoftLimit = 1e7;
-var sources = createSoundSources({ progress: (m2) => progress(m2), roleLabel: () => roleLabel(curRole()), removed: (id2) => id2 === GS.id && libRemoved("gs") });
+var sources = createSoundSources({
+  progress: (m2) => progress(m2),
+  roleLabel: () => roleLabel(curRole()),
+  removed: (id2) => id2 === GS.id && libRemoved("gs"),
+  // 设备上没有、真的要联网下载音源库文件时，明着说一行（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）：
+  //   只有顶栏底边那条细线时看不出在等什么；下完 / 失败就收（失败另有报错）
+  downloading: (e10, pct2) => {
+    if (pct2 === null) {
+      dlNotice?.close();
+      dlNotice = null;
+      dlPct = -1;
+      return;
+    }
+    if (pct2 === dlPct) return;
+    dlPct = pct2;
+    const text2 = _t("\u7B2C\u4E00\u6B21\u7528\u300C{name}\u300D\uFF1A\u6B63\u5728\u4E0B\u8F7D {mb} MB\uFF0C{pct}%\u3002\u4E0B\u5B8C\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u4EE5\u540E\u4E0D\u7528\u518D\u4E0B\u3002", { name: e10.name, mb: Math.round(e10.bytes / 1048576), pct: pct2 });
+    if (dlNotice?.isOpen()) dlNotice.setText(text2);
+    else dlNotice = showNotice({ id: "sound-download", level: "info", text: text2, dismissible: false });
+  }
+});
+var dlNotice = null;
+var dlPct = -1;
 var mp3Scope = "all";
 function openIssuesSheet() {
   ui2.close();
@@ -70093,4 +70127,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-d13b8bfaa21d.mjs.map
+//# sourceMappingURL=moonsinger-787dc07f3264.mjs.map

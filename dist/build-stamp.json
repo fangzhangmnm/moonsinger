@@ -1,7 +1,7 @@
 {
- "source": "2b896d23e8592352db4609075f6d413f9fc496f30c41327b2105b7085cded300",
- "version": "v0.18.1-2026-11-29",
- "main": "moonsinger-d13b8bfaa21d.mjs",
+ "source": "3f1e4e70f10d795da387d9c7329c693156cb9ce4729934d6f00b09335e5184cc",
+ "version": "v0.18.2-2026-11-30",
+ "main": "moonsinger-787dc07f3264.mjs",
  "paths": [
   "src",
   "vendor-pkgs",

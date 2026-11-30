@@ -6754,6 +6754,9 @@ export declare const S: {
     readonly "\u300C{name}\u300D\u7684\u58F0\u97F3\uFF08{path}\uFF09\u6CA1\u968F\u8FD9\u9996\u6B4C\u5E26\u6765": {
         readonly en: "The sound of “{name}” ({path}) didn't come with this song";
     };
+    readonly "\u7B2C\u4E00\u6B21\u7528\u300C{name}\u300D\uFF1A\u6B63\u5728\u4E0B\u8F7D {mb} MB\uFF0C{pct}%\u3002\u4E0B\u5B8C\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u4EE5\u540E\u4E0D\u7528\u518D\u4E0B\u3002": {
+        readonly en: "First use of “{name}”: downloading {mb} MB, {pct}%. It stays on this device afterwards, so this only happens once.";
+    };
     readonly "\u627E\u300C{name}\u300D\u7684\u58F0\u97F3\uFF1A\u4E0B\u8F7D {name2} {bytes}%": {
         readonly en: "Finding the sound of “{name}”: downloading {name2} {bytes}%";
     };

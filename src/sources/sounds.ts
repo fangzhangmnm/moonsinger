@@ -51,7 +51,8 @@ async function streamInto(url: string, out: Uint8Array, from: number, to: number
 }
 
 export function createSoundSources(o: { progress(msg: string): void; /** 报错里提到的「谁」：光标所在声部的名字（原来的措辞）。 */ roleLabel(): string;
-  /** 这个音源库条目被人在设置里删了（v0.17.25）：解析链自动去拿整包那一步不下载、报「被删了」。人自己点的 fetchSound 不拦（那就是装回来）。 */ removed?(entryId: string): boolean }): SoundSources {
+  /** 这个音源库条目被人在设置里删了（v0.17.25）：解析链自动去拿整包那一步不下载、报「被删了」。人自己点的 fetchSound 不拦（那就是装回来）。 */ removed?(entryId: string): boolean;
+  /** 真的要联网下载一个音源库文件时（设备上没有）：pct = 0–100 跟着走，null = 下完 / 失败（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）。宿主拿它明着说一行。 */ downloading?(e: SoundEntry, pct: number | null): void }): SoundSources {
   // 音源库（pwa-sounds）同样一套：先找同源 pwa-sounds/，再用设置里的；只在这次打开里有效
   let source = SOUNDS_SOURCE_DEFAULT;
   const bases = () => [...new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];   // 最后是出厂的家族镜像（腾讯 → GitHub；2026-11-28）
@@ -61,7 +62,11 @@ export function createSoundSources(o: { progress(msg: string): void; /** 报错�
   async function fetchSound(e: SoundEntry, onProgress: (done: number) => void): Promise<Uint8Array> {
     const hit = await cachedSound(e.sha256); if (hit) return hit;   // 本次内存 / 持久缓存 `pwa-sounds`（user「可以缓存指定的包，不然没网的时候很麻烦」）
     let last = "";
-    const sameSite = bases()[0];
+    const sameSite = bases()[0], report = onProgress;
+    onProgress = (d) => { report(d); o.downloading?.(e, Math.min(100, Math.round((d / e.bytes) * 100))); };
+    o.downloading?.(e, 0);
+    try { return await fetchNet(); } finally { o.downloading?.(e, null); }
+    async function fetchNet(): Promise<Uint8Array> {
     for (const base of bases()) {
       try {
         let out: Uint8Array, o: number;
@@ -78,6 +83,7 @@ export function createSoundSources(o: { progress(msg: string): void; /** 报错�
       } catch (err) { last = `${base}：${(err as Error).message}`; }
     }
     throw new Error(_t("「{name}」拿不到（试过 {p}）。最后一次：{last}。可以在设置里换音源库来源，或从本机 .sf2 文件选。", { name: e.name, p: bases().join("、"), last }));
+    }
   }
   /** 拿到一个 SoundFont 候选的子集字节（契约 Sf2Source）：歌里嵌的 → 本次已解析的 → 弱引用去找整包（本次内存 / 持久缓存 / 家族音源库按整包 sha256 对条目）→ 切子集、核 sha256。
    *  都找不到 = 抛错（没人上场、报出来、人换 = 换人的窄接口）；人也可以在歌手牌里「找文件…」把整包给它。 */

@@ -48,7 +48,7 @@ import { TEMPLATE } from "../format/template.ts";
 import { encodeMp3, MP3_QUALITY, type Mp3Quality } from "../export/mp3.ts";
 import { id3v2, firstUrl } from "../export/id3.ts";
 import { createPackStore } from "@internal/model-packs";
-import { showNotice, closeNotice, configureFloors, settingRowHtml, wireSettingRows, openPanelShell, type TabSpec, type PanelShell } from "@internal/workbench-elements";
+import { showNotice, closeNotice, type NoticeHandle, configureFloors, settingRowHtml, wireSettingRows, openPanelShell, type TabSpec, type PanelShell } from "@internal/workbench-elements";
 import { PACKS, CREDIT } from "../singer/packs.gen.ts";
 import { CREDIT_TRANSLATIONS } from "../singer/credit-translations.ts";
 import { SOUNDS, SOUNDS_SOURCE_DEFAULT } from "../gm/sounds.gen.ts";
@@ -1534,7 +1534,16 @@ $("partSel").addEventListener("change", (e) => {
 /** 嵌进歌的软上限（user 2026-10-07「控制在10M左右的体积（不严格要求）」）：超了三选一——嵌 / 不嵌只记来源（弱引用）/ 算了。 */
 let embedSoftLimit = 10e6;
 // 音源来源 + 弱引用解析 = src/sources/sounds.ts（刀 4 音源来源接缝，2026-10-15）；这里只留一个实例
-const sources = createSoundSources({ progress: (m) => progress(m), roleLabel: () => roleLabel(curRole()), removed: (id) => id === GS.id && libRemoved("gs") });   // 乐器音色库被人删了 = 解析链不自己去拿整包（v0.17.25）
+const sources = createSoundSources({ progress: (m) => progress(m), roleLabel: () => roleLabel(curRole()), removed: (id) => id === GS.id && libRemoved("gs"),
+  // 设备上没有、真的要联网下载音源库文件时，明着说一行（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）：
+  //   只有顶栏底边那条细线时看不出在等什么；下完 / 失败就收（失败另有报错）
+  downloading: (e, pct) => {
+    if (pct === null) { dlNotice?.close(); dlNotice = null; dlPct = -1; return; }
+    if (pct === dlPct) return; dlPct = pct;
+    const text = _t("第一次用「{name}」：正在下载 {mb} MB，{pct}%。下完存在这台设备上，以后不用再下。", { name: e.name, mb: Math.round(e.bytes / 1048576), pct });
+    if (dlNotice?.isOpen()) dlNotice.setText(text); else dlNotice = showNotice({ id: "sound-download", level: "info", text, dismissible: false });   // 百分比变了原地改字，不重建（不闪）
+  } });
+let dlNotice: NoticeHandle | null = null, dlPct = -1;   // 乐器音色库被人删了 = 解析链不自己去拿整包（v0.17.25）
 
 // ── 导出歌声（user「基于wxhw的经验分享是可以很早就做」）：照 WXHW 的形状——先生成，再弹「好了」面板，
 //    点「分享」那一下才调系统分享（iOS Safari 只认用户手势里的 navigator.share）；没有分享的（桌面 / Quest）= 下载。
