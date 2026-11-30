@@ -10,6 +10,9 @@ await p.goto(process.env.MS_E2E_BASE ?? "http://127.0.0.1:8710/"); await p.waitF
 await p.click(".pad-key[data-k] >> nth=0"); await p.waitForTimeout(100);
 await p.click("#score text.part-name"); await p.waitForTimeout(200); await p.click('.track-card [data-v="inst"]'); await p.waitForTimeout(300);
 await p.click('.ip-btns [data-v="finder"]'); await p.waitForTimeout(500);
+check(await p.evaluate(() => document.querySelector(".pad-panel").hidden), "开目录时键盘默认收着");
+await p.click(".finder-pad"); await p.waitForTimeout(200);
+const padVis = () => p.evaluate(() => !document.querySelector(".pad-panel").hidden);
 await p.evaluate(() => { const e = window.__moonsinger.engine; window.__aud = []; const on = e.auditionOn.bind(e); e.auditionOn = (...a) => { window.__aud.push(a[2]); return on(...a); }; });
 const notes0 = await p.evaluate(() => JSON.stringify(window.__moonsinger.state().song));
 for (const k of ["Digit1", "Digit2", "Digit3"]) { await p.keyboard.press(k); await p.waitForTimeout(120); }
@@ -17,7 +20,11 @@ const aud = await p.evaluate(() => window.__aud);
 check(aud.length >= 3, "找乐器时按 1 2 3 = 出声", JSON.stringify(aud));
 check(aud.length >= 3 && new Set(aud).size === 3, "三个不同的音", JSON.stringify(aud));
 check((await p.evaluate(() => JSON.stringify(window.__moonsinger.state().song))) === notes0, "谱一点没动（只弹不写）");
-await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+// v0.18.3：选乐器时键盘默认收着，顶条「键盘」开 / 收（user 11-30）
+check(await padVis(), "点了「键盘」= 弹出来");
+await p.click(".finder-pad"); await p.waitForTimeout(200);
+check(!(await padVis()), "再点 = 收起");
+await p.keyboard.press("Escape"); await p.waitForTimeout(300);
 check(errs.length === 0, "页面没有报错", errs.join(" | "));
 await b.close();
 console.log(`\nfinder-keys: ${pass} passed, ${fail} failed`);

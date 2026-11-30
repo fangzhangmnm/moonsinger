@@ -61,10 +61,10 @@ export interface WorkspaceState {
   /** 试音中（乐器目录 / 乐器页开着：底座放音键，只弹不写）。 */
   tryout: boolean;
 }
-/** 底座放什么：试音 > 收起 > 按模式——每个模式自己的键盘（v0.10.2；user「能不能混音台就是听的键盘，不用单独一个键，就是不同功能有不同键盘。歌词的时候是ipad键盘」）：
+/** 底座放什么：收起 > 试音 > 按模式（试音时打字让开不算，收起算）——每个模式自己的键盘（v0.10.2；user「能不能混音台就是听的键盘，不用单独一个键，就是不同功能有不同键盘。歌词的时候是ipad键盘」）：
  *  音 = 音键、符 = 符号格、听 = 混音台、词 = 空（用系统键盘）。 */
 export function dockOf(s: WorkspaceState): Dock {
-  if (s.tryout) return "keys";
+  if (s.tryout) return s.collapsed ? "none" : "keys";   // 试音时键盘也能收起（顶条「键盘」/ 底下的键盘钮弹回来；v0.18.3，user 11-30「选乐器的时候键盘可以隐藏（但是也有键可以弹回来）」）
   if (s.collapsed || s.aside) return "none";
   return s.mode === "notes" ? "keys" : s.mode === "symbols" ? "symbols" : s.mode === "listen" ? "studio" : "none";
 }

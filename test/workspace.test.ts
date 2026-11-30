@@ -16,6 +16,7 @@ describe("模式规则表", () => {
     eq(dockOf(ws({})), "keys"); eq(dockOf(ws({ mode: "symbols" })), "symbols"); eq(dockOf(ws({ mode: "lyrics" })), "none"); eq(dockOf(ws({ mode: "listen" })), "studio", "听 = 混音台（v0.10.2：每个模式自己的键盘）");
     eq(dockOf(ws({ collapsed: true })), "none"); eq(dockOf(ws({ mode: "lyrics", tryout: true })), "keys", "试音（乐器目录 / 乐器页）照样给音键");
     eq(dockOf(ws({ mode: "listen", tryout: true })), "keys", "听着试音 = 音键（试完回到混音台）"); eq(dockOf(ws({ mode: "listen", collapsed: true })), "none", "混音台也能收起");
+    eq(dockOf(ws({ tryout: true, collapsed: true })), "none", "试音时键盘也能收起");
     assert(hasKeys("notes") && hasKeys("symbols") && !hasKeys("lyrics") && hasKeys("listen"));
   });
 });

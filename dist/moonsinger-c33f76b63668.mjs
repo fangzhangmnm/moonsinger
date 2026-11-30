@@ -6493,7 +6493,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.18.2-2026-11-30";
+var APP_VERSION = "v0.18.3-2026-11-30";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -19005,7 +19005,7 @@ var RULES = {
 };
 var lockedRules = (r10) => ({ ...r10, noteDrag: false, lyrics: false, symbols: false, backspace: null });
 function dockOf(s10) {
-  if (s10.tryout) return "keys";
+  if (s10.tryout) return s10.collapsed ? "none" : "keys";
   if (s10.collapsed || s10.aside) return "none";
   return s10.mode === "notes" ? "keys" : s10.mode === "symbols" ? "symbols" : s10.mode === "listen" ? "studio" : "none";
 }
@@ -36836,7 +36836,7 @@ function siteFile(name) {
     case "layout-worker":
       return pick3(() => "layout-worker-8903cb643564.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-74313186399f.mjs");
+      return pick3(() => "encode-worker-a316bfbed895.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -66183,7 +66183,9 @@ function syncSpectrum() {
   engine.spectrum(on2 && studio.currentTab === "eq");
   engine.stereo(on2 && STEREO_TABS.has(studio.currentTab));
 }
+var collapsedBeforeFinder = null;
 function openFinder() {
+  if (ui2.page.k !== "finder") collapsedBeforeFinder = ws.collapsed;
   const back = instShown();
   if (back) instEl.hidden = true;
   ui2.setPage({ k: "finder", playOnly: gallery?.isOpen() ?? false, backToInst: back });
@@ -66191,7 +66193,7 @@ function openFinder() {
   ui2.close();
   scoreEl.hidden = true;
   ws.tryout = padLocked(ui2.page);
-  showPad(true);
+  showPad(finderPlayOnly());
   padEl.classList.add("is-locked");
   pad3.clearHeld();
   pad3.render();
@@ -66214,6 +66216,10 @@ function closeFinder(back = ui2.page.k === "finder" && ui2.page.backToInst) {
   sound.allOff();
   padEl.classList.remove("is-locked");
   ws.tryout = back;
+  if (collapsedBeforeFinder !== null) {
+    ws.collapsed = collapsedBeforeFinder;
+    collapsedBeforeFinder = null;
+  }
   applyWorkspace();
   pad3.render();
   scoreEl.hidden = false;
@@ -70127,4 +70133,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-787dc07f3264.mjs.map
+//# sourceMappingURL=moonsinger-c33f76b63668.mjs.map

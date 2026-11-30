@@ -2375,13 +2375,16 @@ engine.on("spectrum", (sr, tracks) => studio.spectrum(sr, tracks));   // EQ 页�
 /** 录音房的频谱只在「混音台开着 + EQ 页 + 页面看得见」时算（user「记得我说的省cpu，只有看见的时候才进行统计和绘制」）。 */
 /** 背景的统计只在看得见的那一页开（user「记得我说的省cpu，只有看见的时候才进行统计和绘制」）：EQ 页 = 频谱，基础页 = 李萨如图。 */
 function syncSpectrum(): void { const on = studio.isOpen && document.visibilityState === "visible"; engine.spectrum(on && studio.currentTab === "eq"); engine.stereo(on && STEREO_TABS.has(studio.currentTab)); }
+/** 进乐器目录前键盘收没收（关目录回谱时恢复）。给歌里的声部挑乐器时键盘默认收着（v0.18.3，user 11-30「选乐器的时候默认折叠哦」），顶条「键盘」弹出来；歌库的「即兴」= 弹着玩，键盘照旧开着。 */
+let collapsedBeforeFinder: boolean | null = null;
 function openFinder(): void {
+  if (ui.page.k !== "finder") collapsedBeforeFinder = ws.collapsed;
   const back = instShown(); if (back) instEl.hidden = true;   // 从乐器页开的：关了回乐器页
   ui.setPage({ k: "finder", playOnly: gallery?.isOpen() ?? false, backToInst: back });
   document.body.classList.toggle("finder-over-gallery", finderPlayOnly());   // 舞台整层盖到歌库上面（styles.css）
-  ui.close(); scoreEl.hidden = true; ws.tryout = padLocked(ui.page); showPad(true); padEl.classList.add("is-locked"); pad.clearHeld(); pad.render(); void finder.show({ playOnly: finderPlayOnly() }); updateChrome(); }   // 「弹」亮着 = pad 只弹不写
+  ui.close(); scoreEl.hidden = true; ws.tryout = padLocked(ui.page); showPad(finderPlayOnly()); padEl.classList.add("is-locked"); pad.clearHeld(); pad.render(); void finder.show({ playOnly: finderPlayOnly() }); updateChrome(); }   // 「弹」亮着 = pad 只弹不写
 /** back = 关了回乐器页（默认 = 它是从乐器页开的）；开混音台 / 开乐器页 / 进歌库时传 false = 不回。 */
-function closeFinder(back: boolean = ui.page.k === "finder" && ui.page.backToInst): void { newPartPending = null; if (!finder.isOpen) return; const wasPlayOnly = finderPlayOnly(); ui.setPage({ k: "score" }); if (wasPlayOnly) document.body.classList.remove("finder-over-gallery"); finder.hide(); ownFile = null; audition = null; trimAuditionBanks(0); auditionMute = false; ++auditionGen; auditionHint = null; sound.allOff(); padEl.classList.remove("is-locked"); ws.tryout = back; applyWorkspace(); pad.render(); scoreEl.hidden = false; void prepareBank(); view.render(); renderTitle(); updateChrome(); scoreEl.focus(); if (back) openInstPage(); }
+function closeFinder(back: boolean = ui.page.k === "finder" && ui.page.backToInst): void { newPartPending = null; if (!finder.isOpen) return; const wasPlayOnly = finderPlayOnly(); ui.setPage({ k: "score" }); if (wasPlayOnly) document.body.classList.remove("finder-over-gallery"); finder.hide(); ownFile = null; audition = null; trimAuditionBanks(0); auditionMute = false; ++auditionGen; auditionHint = null; sound.allOff(); padEl.classList.remove("is-locked"); ws.tryout = back; if (collapsedBeforeFinder !== null) { ws.collapsed = collapsedBeforeFinder; collapsedBeforeFinder = null; } applyWorkspace(); pad.render(); scoreEl.hidden = false; void prepareBank(); view.render(); renderTitle(); updateChrome(); scoreEl.focus(); if (back) openInstPage(); }
 /** 换台上的演奏者（人选的，不自动）：改休息室快照里的 active，重画谱前的歌手牌。 */
 /** 上场时角色跟着改成的那一份（谱上名 / MusicXML sound / 概念 by value）= withRoleConcept 的参数，也记进候选的 castAs（v0.16.15）。 */
 function castArgs(cat: Catalog, c: Concept, providerSound?: string | null): NonNullable<CandidateV2["castAs"]> {
