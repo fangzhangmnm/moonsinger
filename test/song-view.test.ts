@@ -120,7 +120,7 @@ describe("这首歌怎么看：读写", () => {
       const b = bytesOf(`${d}/sample.mxl`), o = openBytes("sample.mxl", b), v = lookOf(o.song);
       eq(JSON.stringify(Object.fromEntries(o.song.parts.map((p) => [p.id, v.chordsOf(p.id)]))), JSON.stringify(exp.songView.chords), `${d}：画的时候`);
       eq(JSON.stringify(Object.fromEntries(o.song.parts.map((p) => [p.id, p.chords ?? null]))), JSON.stringify(exp.raw.parts), `${d}：读进来的原值`);
-      assert(scoreJson(b).parts.some((p: Record<string, unknown>) => p.chords === "fold"), `${d}：样本里还是写着 fold（字节没动）`);
+      if (m <= 14) assert(scoreJson(b).parts.some((p: Record<string, unknown>) => p.chords === "fold"), `${d}：样本里还是写着 fold（字节没动）`);   // 15 起的样本是 fold 退役之后冻的，里面本来就没有（2026-11-29）
     }
   });
   it("冻结样本 score minor 6（7-B 字母谱）：notation = letters、中央 C 叫 C3 读得出来；再存一遍还一样；按 C 调看存着开、在字母谱下不起作用", () => {

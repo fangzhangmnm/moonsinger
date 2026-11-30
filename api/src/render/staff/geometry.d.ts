@@ -33,3 +33,16 @@ export declare const pitchAxis: {
 };
 /** 选区带的上沿：第 44 级（谱上方三格）。 */
 export declare const bandTop: (row: StaffRowData, half: number) => number;
+/** n 根弦的行的几何：竖向锚点（上沿 = 最上面那条线、下沿 = 最下面那条）、光标、鬼音符（品位数字）。strings = 这种行的定弦。 */
+export declare const tabGeometry: (strings: readonly number[]) => {
+    anchors: (staffTop: number, half: number) => {
+        top: number;
+        mid: number;
+        bottom: number;
+    };
+    caretSpan: (row: StaffRowData, half: number) => {
+        y1: number;
+        y2: number;
+    };
+    ghost: (row: StaffRowData, x: number, notes: readonly GhostNote[], half: number) => string;
+};

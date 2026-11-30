@@ -9,7 +9,8 @@
 import { _t } from "../i18n/index.ts";
 import type { Paper, ReadPaper } from "../score/paper.ts";
 import { detectPaper } from "../look/paper.ts";   // 纸的数和认档（第 17 条 17-2 搬进 src/look）
-import { NEW_SONG_HEAD, DYNS, withArt, type ClefName, type NavTok, NAV_LABEL, endingLabel, type NavWhat, type Repeat, type Token, type NoteTok, type GrooveTok, type Art, type Dyn, ARTS, ATTACKS, TPQ, WHOLE, DEFAULT_KEY, DEFAULT_TIME, DEFAULT_BPM, headLen, effectivePitch, staffOfTokens, autoStaffs, allPitches, withPitches, rampTarget } from "../score/song.ts";
+import { TAB_STRINGS } from "../score/tab.ts";
+import { NEW_SONG_HEAD, DYNS, withArt, isTabClef, type ClefName, type NavTok, NAV_LABEL, endingLabel, type NavWhat, type Repeat, type Token, type NoteTok, type GrooveTok, type Art, type Dyn, ARTS, ATTACKS, TPQ, WHOLE, DEFAULT_KEY, DEFAULT_TIME, DEFAULT_BPM, headLen, effectivePitch, staffOfTokens, autoStaffs, allPitches, withPitches, rampTarget } from "../score/song.ts";
 import { midiOf } from "../score/pitch.ts";
 import type { ChordPin, PedalTok, PedalKind } from "../score/song.ts";
 import { pinXmlKind, xmlKindToPin } from "../theory/index.ts";
@@ -134,7 +135,7 @@ const navXml = (t: NavTok): string => {
 const tempoXml = (bpm: number) => `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
 /** 一条声部 → 它的小节们（body = 每小节里的 XML 片段，manual = 这小节后面那条小节线是人插的）+ 还没写音高的音。first = 第一个声部（才写速度 / 排练记号）。 */
 /** 谱号 → MusicXML <clef>（八度谱号 = <clef-octave-change>；v0.9.28）。 */
-const CLEF_OC: Record<ClefName, number> = { G: 0, G8vb: -1, G8va: 1, G15ma: 2, F: 0, F8vb: -1 };
+const CLEF_OC: Record<ClefName, number> = { G: 0, G8vb: -1, G8va: 1, G15ma: 2, F: 0, F8vb: -1, TAB6: 0, TAB4: 0 };
 /** 人写明的和弦 → <harmony>（MusicXML 原生的和弦记号；种类的写法归乐理模块）。 */
 function harmonyXml(h: ChordPin): string {
   const k = pinXmlKind(h.kind), alt = (tag: string, a: number) => (a ? `<${tag}-alter>${a}</${tag}-alter>` : "");
@@ -143,10 +144,20 @@ function harmonyXml(h: ChordPin): string {
 }
 /** <key>：小调多写一个 <mode>minor</mode>（v0.16.83；大调照旧只写 fifths，老歌存出来一个字节不变）。 */
 const keyXml = (fifths: number, minor: boolean): string => `<key><fifths>${fifths}</fifths>${minor ? "<mode>minor</mode>" : ""}</key>`;
-export const clefXml = (c: ClefName): string => { const F = c === "F" || c === "F8vb", oc = CLEF_OC[c]; return `<clef><sign>${F ? "F" : "G"}</sign><line>${F ? 4 : 2}</line>${oc ? `<clef-octave-change>${oc}</clef-octave-change>` : ""}</clef>`; };
-/** MusicXML <clef> → 谱号（中音 / 打击乐 / TAB 这些不认 = null）。 */
-export function clefOfXml(sign: string | undefined, octave: string | undefined): ClefName | null {
+/** 六线谱 / 四线谱（v0.18.0）→ MusicXML 原生的 TAB 谱号 + <staff-details>（几条线、每根空弦是什么音：line 1 = 最下面那条 = 最低的弦）。写在 <attributes> 里 <clef> 后面。 */
+const STEP_OF_PC = ["C", "C", "D", "D", "E", "F", "F", "G", "G", "A", "A", "B"], ALTER_OF_PC = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+export const tabDetailsXml = (c: ClefName, number?: number): string => {
+  if (!isTabClef(c)) return "";
+  const ss = TAB_STRINGS[c], n = ss.length;
+  const tun = ss.slice().reverse().map((m, i) => `<staff-tuning line="${i + 1}"><tuning-step>${STEP_OF_PC[m % 12]}</tuning-step>${ALTER_OF_PC[m % 12] ? `<tuning-alter>${ALTER_OF_PC[m % 12]}</tuning-alter>` : ""}<tuning-octave>${Math.floor(m / 12) - 1}</tuning-octave></staff-tuning>`).join("");
+  return `<staff-details${number ? ` number="${number}"` : ""}><staff-lines>${n}</staff-lines>${tun}</staff-details>`;
+};
+export const clefXml = (c: ClefName): string => { if (isTabClef(c)) return `<clef><sign>TAB</sign><line>${c === "TAB4" ? 3 : 5}</line></clef>`; const F = c === "F" || c === "F8vb", oc = CLEF_OC[c]; return `<clef><sign>${F ? "F" : "G"}</sign><line>${F ? 4 : 2}</line>${oc ? `<clef-octave-change>${oc}</clef-octave-change>` : ""}</clef>`; };
+/** MusicXML <clef> → 谱号（中音 / 打击乐这些不认 = null）。TAB（v0.18.0）：lines = 同一个 <attributes> 里 <staff-details><staff-lines> 写的线数——四条 = 四线谱，别的 / 没写 = 六线谱
+ *  （定弦跟着谱号走、照标准的；文件里写的别的定弦这一版不读）。 */
+export function clefOfXml(sign: string | undefined, octave: string | undefined, lines?: number): ClefName | null {
   const oc = Number(octave ?? "0") || 0;
+  if (sign === "TAB") return lines === 4 ? "TAB4" : "TAB6";
   if (sign === "G") return oc <= -1 ? "G8vb" : oc === 1 ? "G8va" : oc >= 2 ? "G15ma" : "G";
   if (sign === "F") return oc <= -1 ? "F8vb" : "F";
   return null;
@@ -176,7 +187,7 @@ function partMeasures(toks: Token[], breaks: Map<number, string> | undefined, fi
     if (right) cur.push(right);
     measures.push({ body: cur, manual }); cur = []; ticks = 0;
   };
-  const clefs = staves === 2 ? `<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>` : clefXml(clef);
+  const clefs = staves === 2 ? `<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>` : clefXml(clef) + tabDetailsXml(clef);
   cur.push(`<attributes><divisions>${TPQ}</divisions>${keyXml(H.fifths, H.minor)}<time><beats>${H.beats}</beats><beat-type>${H.beatType}</beat-type></time>${clefs}</attributes>`);
   if (first) cur.push(tempoXml(H.bpm));
   // 歌词的 syllabic：按「这个词没完」（hyph）推；拖腔记号不打断一个词
@@ -246,7 +257,7 @@ function partMeasures(toks: Token[], breaks: Map<number, string> | undefined, fi
     if (t.kind === "pedal") { if (ticks >= len) close(false); cur.push(pedalXml(t)); continue; }   // 踏板（11-1）
     // 谱号记号（v0.9.28）：小节中间的 <attributes><clef>。大谱表的那一段里也照写（<clef number="1"> = 上面那一行从这里换谱号）：我们自己画大谱表时不看它（上高音下低音是固定的），
     //   但它是人放的记号——原来这里跳过不写 = 那一段选过大谱表、存一次，中途的换谱号记号就悄悄没了，再改回一行也找不回来（Claude Fable 5.2 2026-11-10 复查 v0.16.88 时查出）。
-    if (t.kind === "clef") { if (ticks >= len) close(false); cur.push(`<attributes>${staves === 1 ? clefXml(t.clef) : clefXml(t.clef).replace("<clef>", '<clef number="1">')}</attributes>`); continue; }
+    if (t.kind === "clef") { if (ticks >= len) close(false); cur.push(`<attributes>${staves === 1 ? clefXml(t.clef) + tabDetailsXml(t.clef) : clefXml(t.clef).replace("<clef>", '<clef number="1">') + tabDetailsXml(t.clef, 1)}</attributes>`); continue; }
     if (t.kind === "ottava") { if (ticks >= len) close(false); const x = ottavaXml(t.shift, ottOpen, !!t.auto); if (x) cur.push(x); ottOpen = t.shift; continue; }   // 八度线（v0.9.28；auto = 自动画的，v0.9.37）
     if (t.kind !== "note" && t.kind !== "rest") continue;
     let left = t.dur, k = 0;
@@ -451,7 +462,7 @@ export function readMusicXml(xml: string, hints?: ReadHints): ReadScore {
           //   上面那一行（没写 number / number="1"）的都读成记号——大谱表的声部也读（2026-11-10 起：原来大谱表的一律不读 = 悄悄丢）；下面那一行的换谱号这一版没有地方放 = 数出来报。
           const cl = kid(c, "clef");
           if (cl) {
-            const cn = clefOfXml(childText(cl, "sign"), childText(cl, "clef-octave-change")), upper = (cl.attrs.number ?? "1") === "1";
+            const sd = kid(c, "staff-details"), cn = clefOfXml(childText(cl, "sign"), childText(cl, "clef-octave-change"), sd ? Number(childText(sd, "staff-lines") ?? "0") || undefined : undefined), upper = (cl.attrs.number ?? "1") === "1";
             if (info.clef === undefined) info.clef = cn ?? "G";
             else if (cn && upper) mark({ kind: "clef", id: 0, clef: cn });
             else if (!upper) drop(_t("大谱表下面一行的换谱号"));

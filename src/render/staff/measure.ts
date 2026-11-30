@@ -6,13 +6,14 @@ import { TPQ, WHOLE } from "../../score/song.ts";
 import { type Pitch, diatonicIndex, midiOf } from "../../score/pitch.ts";
 import { CLEF_SHIFT, ottavaShift } from "../../score/clef.ts";
 import { percOf, type PercInfo } from "../../gm/percussion.ts";
+import { fretsFor } from "../../score/tab.ts";
 import { W, FLAG_W, PERC_HEAD, PERC_SMUFL } from "../smufl.ts";
 import { layoutStems, type StemNote, type StemDir } from "../stems.ts";
 import type { SpItem } from "../spacing.ts";
 import { type ColumnKind } from "../frame/columns.ts";
 import { SLOT } from "../../look/order.ts";
 import { NOTEHEAD_X } from "../../look/spacing.ts";
-import { KEY_SIG, LINE_START } from "../../look/marks.ts";
+import { KEY_SIG, LINE_START, TAB_STEP } from "../../look/marks.ts";
 import type { ColEntry } from "../frame/arrange.ts";
 import type { PartView } from "../engrave.ts";
 import { TOP_LINE, MID_LINE } from "./glyphs.ts";
@@ -31,7 +32,23 @@ export interface StaffTrack {
   pmode: "five" | "one" | null;
   /** 声部 2（画在主人那一行、符干朝下）/ 这一行有声部 2（符干朝上）。 */
   v2: boolean; hasV2: boolean;
+  /** 六线谱 / 四线谱（v0.18.0）：这条轨画成品位数字。null = 照五线谱。 */
+  tab: TabTrack | null;
 }
+/** 六线谱 / 四线谱的一条轨：strings = 每根空弦的 MIDI（最上面那条线起）；at = token 下标 → 这个 token 的每个音（MIDI）→ 落在哪（pos = 谱上的位置、fret = 第几品；弹不了 = null，画在谱外面）。 */
+export interface TabTrack { strings: readonly number[]; at: Map<number, Map<number, TabSpot>> }
+export interface TabSpot { pos: number; fret: number | null }
+/** 第 s 根弦（0 = 最上面那条线）在谱上的位置；最下面那条线、正中间。 */
+export const tabLine = (s: number): number => TOP_LINE - s * TAB_STEP;
+export const tabBottom = (n: number): number => tabLine(n - 1);
+export const tabMid = (n: number): number => (TOP_LINE + tabBottom(n)) / 2;
+/** 同一时刻的几个音（MIDI）各落在哪：放得下的在自己那根弦上；弹不了的画在谱外面（比最高的还高 = 上面，别的 = 下面），一个一格往外排。 */
+export function tabSpots(midis: readonly number[], strings: readonly number[]): TabSpot[] {
+  const fr = fretsFor(midis, strings), top = strings[0]!; let up = 0, down = 0;
+  return fr.map((f, k) => (f ? { pos: tabLine(f.string), fret: f.fret } : midis[k]! > top ? { pos: TOP_LINE + TAB_STEP * ++up, fret: null } : { pos: tabBottom(strings.length) - TAB_STEP * ++down, fret: null }));
+}
+/** 这个音在六线谱上落在哪（建轨时算好的；没有 = 现算单个音：鬼音符、没写音高的音）。 */
+export const tabAt = (t: TabTrack, p: Pitch, index: number): TabSpot => t.at.get(index)?.get(midiOf(p)) ?? tabSpots([midiOf(p)], t.strings)[0]!;
 
 /** 同一个实际音高在谱上要挪几级：谱号 + 八度线（index < 0 = 这张纸开头的谱号）。大谱表 = 上高音下低音。 */
 export const shAt = (q: StaffTrack, staff: Staff, index: number): number => {
@@ -42,6 +59,7 @@ export const percAt = (q: StaffTrack, p: Pitch): PercInfo | null => { const pk =
 /** 谱上的位置（级数）：鼓谱 = 一线谱那条线（一线谱的高 / 低音 ±1）/ 五线鼓谱按 MuseScore 的 line（0 = 第五线，往下 +1 走半格）；有音高 = 实际音高 + 谱号 / 八度线。 */
 export const posD = (q: StaffTrack, p: Pitch, staff: Staff, index: number): number => {
   const m = q.pmode;
+  if (q.tab) return tabAt(q.tab, p, index).pos;
   if (m && q.p.perc) { const pi = percAt(q, p); return m === "one" ? MID_LINE - (pi && pi.staff === 1 ? pi.line : 0) : TOP_LINE - (pi ? pi.line : 4); }
   return diatonicIndex(p) + shAt(q, staff, index);
 };
@@ -52,11 +70,12 @@ export const stemInput = (q: StaffTrack, xOf: (u: Chunk) => number): { seq: (Ste
     if (u.kind === "bar" || u.kind === "key" || u.kind === "time") { seq.push(null); continue; }
     if (u.kind !== "chunk") continue;
     if (!u.note || u.base >= WHOLE) { seq.push(null); continue; }
-    const ps = u.pitches.length ? u.pitches : [u.pitch!], ds = ps.map((pp) => posD(q, pp, u.staff, u.index));
+    // 六线谱 / 四线谱（v0.18.0；user 2026-11-29 发的三张样张）：符干一律朝下、画到谱下方同一条水平线，符杠是平的——每个音都按「最下面那条线下面半格」算，长短、斜度就都一样
+    const ps = u.pitches.length ? u.pitches : [u.pitch!], ds = q.tab ? ps.map(() => tabBottom(q.tab!.strings.length) - 1) : ps.map((pp) => posD(q, pp, u.staff, u.index));
     seq.push({ key: u, x: xOf(u), dHi: ds[0], dLo: ds[ds.length - 1], base: u.base, beat: Math.floor(u.inBar / u.beat), system: u.system, staff: u.staff, ghost: u.ghost,
       ...(percHere && pm !== "one" && ps.some((p) => percAt(q, p)?.stem !== "down") ? { handUp: true } : {}) });   // 鼓谱：手打朝上、脚踩朝下（一组里有手打的 = 朝上）
   }
-  return { seq, dir: q.v2 ? "down" : q.hasV2 ? "up" : percHere ? (pm === "one" ? "up" : "kit") : "auto" };   // 声部 2 朝下、有声部 2 的朝上、一线谱一律朝上
+  return { seq, dir: q.tab ? "down" : q.v2 ? "down" : q.hasV2 ? "up" : percHere ? (pm === "one" ? "up" : "kit") : "auto" };   // 声部 2 朝下、有声部 2 的朝上、一线谱一律朝上
 };
 const restW = (base: number) => (base >= WHOLE ? W.restWhole : base >= TPQ * 2 ? W.restHalf : base >= TPQ ? W.restQuarter : base >= TPQ / 2 ? W.rest8th : base >= TPQ / 4 ? W.rest16th : W.rest32nd);
 /** 排版单元的种类 → 框架那张先后表里的种类。 */
@@ -83,7 +102,7 @@ export function measureTrack(q: StaffTrack): { entries: ColEntry<Unit>[]; inkL: 
     let right = 0.35 + nhw * (second ? 1.95 : 1), left = -0.35;
     if (u.dotted) right = Math.max(right, 0.35 + nhw + 0.3 + 0.45);
     const fr = flagRight.get(u); if (fr !== undefined) right = Math.max(right, fr);
-    const nAcc = perc ? [] : u.accs.map((a, k) => (a === null ? -1 : k)).filter((k) => k >= 0);
+    const nAcc = perc || q.tab ? [] : u.accs.map((a, k) => (a === null ? -1 : k)).filter((k) => k >= 0);
     if (nAcc.length) left = 1.1 + (nAcc.some((k, i) => i > 0 && Math.abs(ds[nAcc[i - 1]] - ds[k]) < 3) ? 1.1 : 0);
     const ghost = u.art.includes("ghost");
     if (ghost) { left = nAcc.length ? left + 0.6 : Math.max(left, 0.15); right += 0.45; }   // 括号（符头左 0.6 / 右 0.25 起，各约 0.3 宽）很细：两个音的括号允许几乎贴上（密的幽灵音滚奏不至于一个小节一行）
@@ -101,8 +120,9 @@ export function measureTrack(q: StaffTrack): { entries: ColEntry<Unit>[]; inkL: 
 
 export const clefW = (q: { fFam: boolean }) => (q.fFam ? W.fClef : W.gClef);
 /** 行首多宽（sp）：base = 框架给的（名字一栏的缩进 + 边距），后面是这条轨行首要画的：谱号 + 调号（key = 那里生效的调号）+ 第一行的拍号。加的先后照原来（浮点逐位相同）。 */
+/** 六线谱不画调号：行首不给它留地方。 */
 export const lineStartWidth = (q: StaffTrack, key: number, first: boolean, base: number): number =>
-  base + LINE_START.beforeClef + clefW(q) + LINE_START.afterClef + Math.abs(key) * KEY_SIG.acc + (key ? LINE_START.afterKey : 0) + (first ? timeWidth(q.head.time.beats, q.head.time.beatType) + LINE_START.afterTime : LINE_START.noTime);   // 数在 src/look/marks.ts（统筹「v0.17.22 收」第 2 条）
+  base + LINE_START.beforeClef + clefW(q) + LINE_START.afterClef + (q.tab ? 0 : Math.abs(key) * KEY_SIG.acc) + (key && !q.tab ? LINE_START.afterKey : 0) + (first ? timeWidth(q.head.time.beats, q.head.time.beatType) + LINE_START.afterTime : LINE_START.noTime);   // 数在 src/look/marks.ts（统筹「v0.17.22 收」第 2 条）
 
 /** 这个音的符头多宽（sp）：× 符头（台上那位固定敲一个键 / 气声）、鼓谱按仓鼠的表、其余按时值挑黑 / 全。画（draw.ts）和歌词的锚点（lyricAnchors）用同一个。 */
 export function noteheadW(q: StaffTrack, c: Chunk): number {

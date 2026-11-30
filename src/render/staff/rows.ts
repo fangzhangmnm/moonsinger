@@ -5,7 +5,8 @@
 //   简谱合租各占一行（UX 稿），那是简谱自己的表。
 import { FOLDED_TOKEN_KINDS } from "../expressions.ts";   // 演奏法和表情不显示（7-G）：力度 / 渐强渐弱不建单元
 import type { Song, PaperSeg, Token, NoteTok, ClefName, Focus, Staff } from "../../score/song.ts";
-import { allPitches, staffOfTokens } from "../../score/song.ts";
+import { allPitches, staffOfTokens, isTabClef } from "../../score/song.ts";
+import { TAB_STRINGS } from "../../score/tab.ts";
 import { type Pitch, midiOf, spellMidi } from "../../score/pitch.ts";
 import { percOf } from "../../gm/percussion.ts";
 import { displayStates, autoOttava, isFClef, startClef, wantsGrand, type ResolvedLook } from "../../score/clef.ts";
@@ -15,7 +16,7 @@ import type { SongView } from "../../score/song-view.ts";
 import type { PartView } from "../engrave.ts";
 import { unitsOf } from "../frame/units.ts";
 import { STAFF_WIDTHS } from "./units.ts";
-import type { StaffTrack } from "./measure.ts";
+import { tabSpots, type StaffTrack, type TabTrack, type TabSpot } from "./measure.ts";
 
 /** 框架交来的一家：这张纸上看得见的两位以上（按歌里的顺序，主人在前）、这次可以叠。host = 这一家的主人 id（不一定在这张纸上）。 */
 export interface FoldFamily { host: string; members: PartView[] }
@@ -120,10 +121,17 @@ export function staffTracks(rows: StaffRows, c: StaffTracksCtx): { per: StaffTra
     // 谱号（v0.9.28）：这张纸开头的（声部写了 = 它，没写 = 自动）+ 每个下标处生效的谱号 / 八度线；大谱表照旧上高音下低音
     const start: ClefName = staves === 2 ? "G" : vrt ? rows.startFor.get(p.id) ?? startClef(tokens, undefined, null, true) : clefStart(p.id) ?? "G";
     // 自动八度线（v0.9.37；user「自动加」）：在挑好的谱号下，一串很高 / 很低的音画 8va / 15ma / 8vb；手写的说了算；这位关了 / 大谱表 = 不自动。只管画，不存进谱
-    const ds0 = displayStates(tokens, start), ao = staves === 2 || p.perc || rows.shareWith.has(p.id) || (!vrt && lookAt(paper.id, p.id)?.autoOtt === false) ? null : autoOttava(tokens, ds0);   // 声部 2 不另画八度线（和声部 1 同一张谱）
+    // 六线谱 / 四线谱（v0.18.0）：这一段开头的谱号是它（手选的 / 自动按乐器挑的）= 整条轨画成品位数字；每个音落在哪根弦现在算好（一个 token 的几个音一起分弦）。鼓、叠起来的一家、有声部 2 的不画成六线谱
+    let tab: TabTrack | null = null;
+    if (staves === 1 && !vrt && !p.perc && isTabClef(start) && !rows.shareWith.has(p.id) && !rows.voice2Of.has(p.id)) {
+      const strings = TAB_STRINGS[start], at = new Map<number, Map<number, TabSpot>>();
+      tokens.forEach((t, i) => { if (t.kind !== "note" || !t.pitch) return; const ms = allPitches(t as NoteTok).map((pp) => midiOf(pp)), sp = tabSpots(ms, strings); at.set(i, new Map(ms.map((m, k) => [m, sp[k]!]))); });
+      tab = { strings, at };
+    }
+    const ds0 = displayStates(tokens, start), ao = tab || staves === 2 || p.perc || rows.shareWith.has(p.id) || (!vrt && lookAt(paper.id, p.id)?.autoOtt === false) ? null : autoOttava(tokens, ds0);   // 声部 2 不另画八度线（和声部 1 同一张谱）
     const ds = ao ? { clef: ds0.clef, ott: ao.ott, auto: ao.auto as boolean[] | null, runs: ao.runs } : { ...ds0, auto: null as boolean[] | null, runs: [] as { from: number; to: number; shift: 1 | 2 | -1 }[] };
     const fFam = staves === 2 || isFClef(start) || tokens.some((t) => t.kind === "clef" && isFClef(t.clef));
-    return { p, tokens, realLen: real.length, realTicks: c.lens[pi]!, focused, staves, start, ds, fFam, vrt, ...u, pmode: !p.perc ? null : p.perc.kind === "kit" ? "five" : "one", v2: false, hasV2: rows.voice2Of.has(p.id) };
+    return { p, tokens, realLen: real.length, realTicks: c.lens[pi]!, focused, staves, start, ds, fFam, vrt, ...u, pmode: !p.perc ? null : p.perc.kind === "kit" ? "five" : "one", tab, v2: false, hasV2: rows.voice2Of.has(p.id) };
   });
   /** 声部 2 画在哪一位那行（per 里的下标）；-1 = 自己一行。 */
   const rowHost = per.map((q) => { const h = rows.shareWith.get(q.p.id); return h ? per.findIndex((x) => x.p.id === h) : -1; });

@@ -168,6 +168,7 @@ import "./store-wiring.test.mjs";
 import "./dyn-levels.test.ts";
 import "./metronome.test.ts";
 import "./clef.test.ts";
+import "./tab.test.ts";
 import "./part-colors.test.ts";
 import "./octave-disclosure.test.ts";
 import "./barstyle.test.ts";

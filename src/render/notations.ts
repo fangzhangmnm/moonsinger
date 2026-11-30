@@ -6,7 +6,7 @@ import type { NotationId } from "../score/song-view.ts";
 import type { ColEntry } from "./frame/arrange.ts";
 import type { LaneKind } from "./frame/lanes.ts";
 import type { LyricPart } from "./frame/lyric-spots.ts";
-import { staffLooks, staffRows, staffTracks, measureTrack, lineStartWidth, lyricAnchors, drawStaff, anchors, caretSpan, bandTop, pitchAxis, staffGhost, type StaffTrack, type StaffDrawCtx, type Unit, type Chunk } from "./staff/index.ts";
+import { staffLooks, staffRows, staffTracks, measureTrack, lineStartWidth, lyricAnchors, drawStaff, anchors, caretSpan, bandTop, pitchAxis, staffGhost, tabGeometry, type StaffTrack, type StaffDrawCtx, type Unit, type Chunk } from "./staff/index.ts";
 import { STAFF_LANES } from "../look/order.ts";
 import { measureJianpu, jianpuLineStart, jianpuLyricAnchors, drawJianpu, kitLegendMin, jianpuAnchors, jianpuCaretSpan, jianpuBandTop, jianpuGhost, jianpuXGhost, type JianpuTrack } from "./jianpu/index.ts";
 import { JIANPU_LANES } from "../look/order.ts";
@@ -18,7 +18,7 @@ import type { FoldFamily } from "./staff/index.ts";
 export type { FoldFamily, StaffTrack, StaffDrawCtx, Unit, Chunk } from "./staff/index.ts";
 
 /** 一行用哪种画法（SystemBox.kind，每一行都写）。jianpuX = 简谱里鼓的那种行（UX 稿第 7 节「鼓 = X」：数字行的节奏写法，音画成 X；第五刀 5-4）。 */
-export type RowKind = "staff" | "jianpu" | "jianpuX";
+export type RowKind = "staff" | "tab6" | "tab4" | "jianpu" | "jianpuX";   // tab6 / tab4 = 六线谱 / 四线谱的行（v0.18.0）：五线谱那一套画法，音画成品位数字，行身 = 六 / 四条线
 /** 一条要排的轨（现在 = 五线谱建轨那一步出的；数字行只用时间那一半和摆好的位置）。 */
 export type Track = StaffTrack;
 /** 框架交给画法的（两种画法共用一个对象；数字行只用其中一部分）。 */
@@ -51,8 +51,13 @@ export interface RowDrawer {
   /** 这条轨在名字那一栏里还要画的东西（鼓的图例）要多宽（sp）；没有 = 0。框架的名字一栏 = 最宽的名字和它取大（施工单第 12 条 12-2：栏宽只看谱上真有的字）。 */
   nameMin?(q: Track, mw: (role: TextRole, s: string) => number): number;
 }
+import { TAB_STRINGS } from "../score/tab.ts";
+const tab6Geo = tabGeometry(TAB_STRINGS.TAB6), tab4Geo = tabGeometry(TAB_STRINGS.TAB4);
 export const DRAWERS: Readonly<Record<RowKind, RowDrawer>> = {
   staff: { kind: "staff", measure: measureTrack, lineStart: lineStartWidth, lyricAnchors, draw: (c, mine) => drawStaff(c, mine), lanes: STAFF_LANES, anchors },
+  // 六线谱 / 四线谱：量、画都是五线谱那一套（轨上带着 tab 的那一路），只有行身不一样高
+  tab6: { kind: "tab6", measure: measureTrack, lineStart: lineStartWidth, lyricAnchors, draw: (c, mine) => drawStaff(c, mine), lanes: STAFF_LANES, anchors: tab6Geo.anchors, oneRow: true },
+  tab4: { kind: "tab4", measure: measureTrack, lineStart: lineStartWidth, lyricAnchors, draw: (c, mine) => drawStaff(c, mine), lanes: STAFF_LANES, anchors: tab4Geo.anchors, oneRow: true },
   // 数字行的行身 = 小节线那一段（jianpu/glyphs.ts JP_BODY；第四刀 4-5 起不再借五线谱的 0–4）
   jianpu: { kind: "jianpu", measure: (q, k, aux) => measureJianpu(q, k, "digits", aux), lineStart: jianpuLineStart, lyricAnchors: jianpuLyricAnchors, draw: (c, mine) => drawJianpu(c, mine), lanes: JIANPU_LANES, anchors: jianpuAnchors, oneRow: true },
   // 鼓的 X 行：和数字行同一套量和画（节奏的写法一样），音画成 X、不写升降号 / 八度点 / 琶音（jianpu/draw.ts 的 x 那一路）
@@ -74,6 +79,8 @@ export interface RowGeometry {
 export const GEOMETRY: Readonly<Record<RowKind, RowGeometry>> = {
   // 五线谱：光标处的鬼音符往右挪 0.35 个线间距（= 下一个音的符头在那儿；原来写在 score-view 里）
   staff: { caretSpan, bandTop, ghost: (row, x, notes, half, atCaret) => staffGhost(row, atCaret ? x + 0.7 * half : x, notes, half), pitchAxis },
+  tab6: { caretSpan: tab6Geo.caretSpan, bandTop, ghost: (row, x, notes, half, atCaret) => tab6Geo.ghost(row, atCaret ? x + 0.7 * half : x, notes, half) },
+  tab4: { caretSpan: tab4Geo.caretSpan, bandTop, ghost: (row, x, notes, half, atCaret) => tab4Geo.ghost(row, atCaret ? x + 0.7 * half : x, notes, half) },
   jianpu: { caretSpan: jianpuCaretSpan, bandTop: jianpuBandTop, ghost: (row, x, notes, half) => jianpuGhost(row, x, notes, half) },
   jianpuX: { caretSpan: jianpuCaretSpan, bandTop: jianpuBandTop, ghost: (row, x, notes, half) => jianpuXGhost(row, x, notes, half) },
 };
@@ -97,7 +104,7 @@ const jianpuCan = (q: Track): boolean => !q.vrt && !q.v2 && !q.hasV2;
 const unpitched = (q: Track): boolean => !!(q.pmode || q.p.perc);
 const jianpuRowOf = (q: Track): RowKind => (!jianpuCan(q) ? "staff" : unpitched(q) ? "jianpuX" : "jianpu");
 export const NOTATIONS: Readonly<Record<NotationId, Notation>> = {
-  staff: { id: "staff", home: "staff", build: { looks: staffLooks, rows: staffRows, tracks: staffTracks }, rowKindOf: () => "staff", families: "fold" },
+  staff: { id: "staff", home: "staff", build: { looks: staffLooks, rows: staffRows, tracks: staffTracks }, rowKindOf: (q) => (q.tab ? (q.tab.strings.length === 4 ? "tab4" : "tab6") : "staff"), families: "fold" },
   // 简谱：合租不叠成一行（每位自己一行；一家左边一条竖线 = families "line"），别的照五线谱那一套切单元（数字行自己量宽，用不上单元里的宽）。
   //   有叠音的声部 = 数字竖着叠（数字行）；鼓 = X 行；固定敲一个键的 = 数字 + ×；简谱的歌里没有五线谱的行（第五刀 5-4 ⑨ 过渡退场）。
   jianpu: { id: "jianpu", home: "jianpu", build: { looks: staffLooks, rows: (paper, visible, _fold, lookAt) => staffRows(paper, visible, [], lookAt), tracks: (rows, c) => staffTracks(rows, { ...c, restBeats: true }) }, rowKindOf: jianpuRowOf, families: "line" },

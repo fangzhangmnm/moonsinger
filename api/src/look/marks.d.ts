@@ -28,6 +28,8 @@ export declare const PEDAL: {
     readonly hookIn: 0.3;
 };
 /** 行中间换谱号：小一号的谱号（谱号的 0.72）占多宽（sp）。（原 src/render/staff/units.ts） */
+/** 六线谱 / 四线谱（v0.18.0）：相邻两根弦隔几级（一级 = 半个线间距）。3 = 1.5 个线间距，品位数字放得下。 */
+export declare const TAB_STEP = 3;
 export declare const CLEF_CUE = 0.72, CLEF_CUE_W: number;
 /** 「1=F♯」这几个字大约多宽（sp，TEMPO_EM × 0.85 的字号）：按 C 调看时中途换调那一处至少留这么宽。（原 src/render/staff/units.ts） */
 export declare const KEY_LABEL_W = 3.5;

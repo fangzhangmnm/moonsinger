@@ -140,6 +140,11 @@ body:has(:is(.offer:not([hidden]), .wbe-panel)) .notice-stack { top: calc(var(--
 .staff-svg path { fill: var(--ink); }
 .staff-svg line.staff { stroke: #666; }
 .staff-svg path.tie { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+/* 六线谱 / 四线谱（v0.18.0）：品位数字底下垫一块纸色（盖住弦的线）；二分 / 全音符的数字外面一圈；行首「TAB」三个字 */
+.staff-svg rect.tab-bg { fill: var(--panel); }
+.staff-svg path.tab-ring { fill: none; stroke: var(--ink); stroke-width: 1; }
+.staff-svg text.tab-clef { font-weight: 700; }
+.staff-svg text.clef.cue.art-mute { fill: var(--muted); }
 .staff-svg path.slur { fill: none; stroke: var(--ink); stroke-width: 1.3; }   /* 连线（2026-10-08 连断） */
 .staff-svg path.hairpin { fill: none; stroke: var(--ink); stroke-width: 1.1; }   /* 渐强渐弱（2026-10-08） */
 .staff-svg path.hairpin.art-mute { stroke: var(--muted); opacity: .5; }

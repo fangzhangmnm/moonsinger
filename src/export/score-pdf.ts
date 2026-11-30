@@ -28,7 +28,7 @@ const skipped = (cls: string[]) => cls.some((c) => SKIP.has(c));
 /** 这个图元印不印（按样式类；测试用）。 */
 export const isPrinted = (cls: string | undefined): boolean => !skipped((cls ?? "").split(/\s+/).filter(Boolean));
 /** 描边的路径（其余路径都是填充）：屏幕上的线宽是固定 px（谱间距 ~10 px 时），这里按谱间距等比换。 */
-const STROKE: Record<string, { w: number; dash?: number[]; round?: boolean }> = { arpeggio: { w: 1.1, round: true }, tie: { w: 1.4 }, slur: { w: 1.3 }, hairpin: { w: 1.1 }, "tuplet-bracket": { w: 1 }, brace: { w: 2.2, round: true }, volta: { w: 1.1 }, pedal: { w: 1.1 } };
+const STROKE: Record<string, { w: number; dash?: number[]; round?: boolean }> = { arpeggio: { w: 1.1, round: true }, tie: { w: 1.4 }, slur: { w: 1.3 }, hairpin: { w: 1.1 }, "tuplet-bracket": { w: 1 }, brace: { w: 2.2, round: true }, volta: { w: 1.1 }, pedal: { w: 1.1 }, "tab-ring": { w: 1 } };
 
 /** 一串字在这款字体里多宽（em；按 shape 出来的字形——注音字体按词换的字形宽度一样）。 */
 export function textEm(font: TtfFont, s: string): number { return font.shape(s).reduce((a, g) => a + font.advance(g), 0) / font.unitsPerEm; }
@@ -88,7 +88,7 @@ export function scorePdf(a: ScorePdfArgs): { bytes: Uint8Array; pages: number; s
   function toOps(p: Prim, cls: string[], ox: number, top: number): PdfOp[] {
     switch (p.t) {
       case "line": return [{ op: "line", x1: p.x1 + ox, y1: p.y1 - top, x2: p.x2 + ox, y2: p.y2 - top, color: INK, width: p.w }];
-      case "rect": return [{ op: "rect", x: p.x + ox, y: p.y - top, w: p.w, h: p.h, color: INK }];
+      case "rect": return [{ op: "rect", x: p.x + ox, y: p.y - top, w: p.w, h: p.h, color: cls.includes("tab-bg") ? [1, 1, 1] : INK }];   // 六线谱品位数字底下那一块 = 纸色（盖住弦的线）
       case "path": {
         const st = cls.map((c) => STROKE[c]).find(Boolean), segs = segsOf(p.d, ox, -top);
         // 渐到的虚线已经在路径里一段一段画好了（ornaments rampDashes，v0.10.26 起屏幕上就不靠描边虚线）：PDF 不再叠一层描边虚线（原来叠了 = 每段又碎成小点，统筹看样张 ⑩）

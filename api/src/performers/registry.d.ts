@@ -82,7 +82,8 @@ export type AuditionTarget = {
 /** 谱上怎么画这位（只是画法，数据不动）：xHead = 固定敲一个键 → × 符头；perc = 鼓 / 音效 → 鼓谱。 */
 export type Notation = {
     xHead?: true;
-    perc?: PercKind;
+    perc?: PercKind; /** 吉他 / 贝斯类（v0.18.0）：谱号「自动」时画成六线谱 / 四线谱。 */
+    fretted?: "TAB6" | "TAB4";
 };
 /** 乐器页「怎么演」里这位自报的一行（ADR-0004 §2.5「槽旁的参数行由插件自报，不是 main.ts 写死」；2026-10-15 刀 5 之一）：
  *  control / note = HTML 片段（宿主的 row() 排版；按钮带 data-v，按到了回 onInspector）；place = 放哪：主块（默认）/ 「高级」折叠 / 末尾。 */

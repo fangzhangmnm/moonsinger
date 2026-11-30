@@ -71,6 +71,8 @@ export declare const TEXT_STYLES: {
     lyric: TextStyle;
     ottava: TextStyle;
     "breath-label": TextStyle;
+    /** 六线谱 / 四线谱上的品位数字（v0.18.0）：弦和弦隔 1.5 个线间距，字比它小一点。 */
+    "tab-fret": TextStyle;
     "dyn-word": TextStyle;
     "dyn-implied": TextStyle;
     "jp-digit": TextStyle;

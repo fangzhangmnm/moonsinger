@@ -17,6 +17,10 @@ export interface SoundSources {
         get(sha256: string): Uint8Array | undefined;
     };
 }
+/** 从一个镜像拿一个文件（正好 bytes 字节）：先要整个文件；拿不到再按「切片」约定拼：<文件>.part-000、.part-001…，每片 PART_BYTES，
+ *  按序接上就是原文件（腾讯云 EdgeOne 镜像单文件有上限，超过 24 MiB 的在那边是切开放的；pwa-sounds README。added by Claude Opus 5.5 2026-11-28）。
+ *  调用方照样核整文件 sha256，所以切不切对信任没影响。 */
+export declare function fetchFromMirror(base: string, file: string, bytes: number, onProgress: (done: number) => void): Promise<Uint8Array>;
 export declare function createSoundSources(o: {
     progress(msg: string): void; /** 报错里提到的「谁」：光标所在声部的名字（原来的措辞）。 */
     roleLabel(): string;

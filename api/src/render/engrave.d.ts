@@ -62,7 +62,8 @@ export interface PartView {
     badges?: string[];
     mono?: boolean;
     xHead?: boolean;
-    perc?: PartPerc;
+    perc?: PartPerc; /** 台上那位是吉他 / 贝斯类（v0.18.0）：谱号「自动」时这一位画成六线谱 / 四线谱。 */
+    fretted?: "TAB6" | "TAB4";
     ignores?: readonly string[];
     lyricMute?: ReadonlySet<number>;
     noLyrics?: string;

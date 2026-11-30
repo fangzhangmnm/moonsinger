@@ -1,7 +1,7 @@
 // geometry.ts —— 五线谱这一种行的纵向（设计稿第 3.3 节末「行的画法另外给的几何纯函数」）：第几级 ↔ y、这一行的竖向锚点。只吃平数据（这一行第五线的 y、半个线间距）。
 //   created 2026-11-11 by Claude Opus 5.5（谱面分家施工单 1b-7：从 engrave.ts 的 yOf / dOf 原样抽出，浮点运算的先后不变）。
 import { TOP_LINE, MID_LINE, BOTTOM_LINE } from "./glyphs.ts";
-import { diatonicIndex } from "../../score/pitch.ts";
+import { diatonicIndex, midiOf } from "../../score/pitch.ts";
 import type { GhostNote } from "../frame/ghost.ts";
 
 /** 第 d 级（第五线 = 38、中线 34、第一线 30；每级半个线间距）在这一行的 y（px）。staffTop = 这一行第五线的 y，half = 半个线间距（px）。 */
@@ -43,3 +43,18 @@ export const pitchAxis = {
 /** 选区带的上沿：第 44 级（谱上方三格）。 */
 export const bandTop = (row: StaffRowData, half: number): number => yAt(row.staffTop, 44, half);
 
+
+// ── 六线谱 / 四线谱的行（v0.18.0，Claude Fable 5.2）：同一套画法，行身更高（一根弦一条线、隔 1.5 个线间距），没有「纵向 = 音高」（不竖拖改音高） ──
+import { tabBottom, tabSpots } from "./measure.ts";
+/** n 根弦的行的几何：竖向锚点（上沿 = 最上面那条线、下沿 = 最下面那条）、光标、鬼音符（品位数字）。strings = 这种行的定弦。 */
+export const tabGeometry = (strings: readonly number[]) => {
+  const n = strings.length, bot = tabBottom(n), mid = (TOP_LINE + bot) / 2;
+  return {
+    anchors: (staffTop: number, half: number): { top: number; mid: number; bottom: number } => ({ top: yAt(staffTop, TOP_LINE, half), mid: yAt(staffTop, mid, half), bottom: yAt(staffTop, bot, half) }),
+    caretSpan: (row: StaffRowData, half: number): { y1: number; y2: number } => ({ y1: yAt(row.staffTop, TOP_LINE + 4, half), y2: yAt(row.staffTop, bot - 4, half) }),
+    ghost: (row: StaffRowData, x: number, notes: readonly GhostNote[], half: number): string => {
+      const sp = 2 * half, fs = 1.5 * sp, spots = tabSpots(notes.map((g) => midiOf(g.p)), strings);
+      return spots.map((s) => `<text x="${x + 0.6 * sp}" y="${yAt(row.staffTop, s.pos, half) + fs * 0.36}" font-size="${fs}" font-weight="600" text-anchor="middle">${s.fret === null ? "?" : s.fret}</text>`).join("");
+    },
+  };
+};

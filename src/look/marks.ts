@@ -14,6 +14,8 @@ export const RAMP_DASH = { len: 1.2, gapK: 0.5, min: 2 } as const;
 export const PEDAL = { scale: 0.8, gap: 1.0, textGap: 0.3, hook: 1.1, notch: 0.45, hookIn: 0.3 } as const;
 
 /** 行中间换谱号：小一号的谱号（谱号的 0.72）占多宽（sp）。（原 src/render/staff/units.ts） */
+/** 六线谱 / 四线谱（v0.18.0）：相邻两根弦隔几级（一级 = 半个线间距）。3 = 1.5 个线间距，品位数字放得下。 */
+export const TAB_STEP = 3;
 export const CLEF_CUE = 0.72, CLEF_CUE_W = 2.74 * CLEF_CUE + 0.9;
 /** 「1=F♯」这几个字大约多宽（sp，TEMPO_EM × 0.85 的字号）：按 C 调看时中途换调那一处至少留这么宽。（原 src/render/staff/units.ts） */
 export const KEY_LABEL_W = 3.5;   // v0.16.34：「1=」和速度字一样大（原来 0.85 倍、宽 3.0）

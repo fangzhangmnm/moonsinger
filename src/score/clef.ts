@@ -3,20 +3,21 @@
 //   →「默认自动同意」「加格式同意」「中音这个冷门没人用吧，即使做，自动也不会选」「铃铛会很高。8va可以做了吗」。
 // 位置的单位 = diatonicIndex（C0 = 0，一级 = 一个线或间）：高音谱号第一线 E4 = 30、第五线 F5 = 38。
 import { _t } from "../i18n/index.ts";
-import { type ClefName, type Token, type Song, CLEFS, isTimed, staffOfTokens, headClefOf } from "./song.ts";
+import { type ClefName, type TabClef, type Token, type Song, PITCH_CLEFS, isTabClef, isTimed, staffOfTokens, headClefOf } from "./song.ts";
 import { type Pitch, diatonicIndex } from "./pitch.ts";
 
 /** 这个谱号下，同一个实际音高在谱上要往上挪几级（高音谱号 = 0）。下加 8 = 谱上写高一个八度（实际低八度）= +7。 */
-export const CLEF_SHIFT: Record<ClefName, number> = { G: 0, G8vb: 7, G8va: -7, G15ma: -14, F: 12, F8vb: 19 };
+export const CLEF_SHIFT: Record<ClefName, number> = { G: 0, G8vb: 7, G8va: -7, G15ma: -14, F: 12, F8vb: 19, TAB6: 0, TAB4: 0 };   // 六线谱 / 四线谱不按级数画（staff/measure.ts posD），这里的 0 用不上
 export const isFClef = (c: ClefName): boolean => c === "F" || c === "F8vb";
 /** 谱号的「本家」（调号的位置、谱号字形挂在哪条线跟它走）。 */
 export const baseClef = (c: ClefName): "G" | "F" => (isFClef(c) ? "F" : "G");
 /** 八度线：8va（1）= 谱上画低一个八度 → −7；15ma（2）→ −14；8vb（−1）→ +7；结束（0）→ 0。 */
 export const ottavaShift = (s: number): number => -7 * s;
-export const CLEF_LABEL: Record<ClefName, string> = { G: _t("高音"), G8vb: _t("高音 8vb"), G8va: _t("高音 8va"), G15ma: _t("高音 15ma"), F: _t("低音"), F8vb: _t("低音 8vb") };
+export const CLEF_LABEL: Record<ClefName, string> = { G: _t("高音"), G8vb: _t("高音 8vb"), G8va: _t("高音 8va"), G15ma: _t("高音 15ma"), F: _t("低音"), F8vb: _t("低音 8vb"), TAB6: _t("六线谱"), TAB4: _t("四线谱") };
 export const CLEF_TITLE: Record<ClefName, string> = {
   G: _t("高音谱号"), G8vb: _t("高音谱号下面挂 8：谱上写的音实际低一个八度响（吉他、男高音）"), G8va: _t("高音谱号上面挂 8：实际高一个八度（短笛）"),
   G15ma: _t("高音谱号上面挂 15：实际高两个八度（钟琴、铃）"), F: _t("低音谱号"), F8vb: _t("低音谱号下面挂 8：实际低一个八度（低音提琴、贝斯）"),
+  TAB6: _t("六线谱：六条线 = 吉他的六根弦（标准定弦），音写成第几品"), TAB4: _t("四线谱：四条线 = 贝斯的四根弦（标准定弦），音写成第几品"),
 };
 export const OTTAVA_LABEL: Record<number, string> = { 1: "8va", 2: "15ma", [-1]: "8vb", 0: _t("结束八度线") };
 
@@ -26,7 +27,7 @@ export const ledgerLines = (pos: number): number => (pos > TOP ? Math.floor((pos
 /** 加线越多越难读：一条 = 1、两条 = 3、三条 = 6、四条 = 10（三角数）。 */
 const ledgerCost = (pos: number): number => { const l = ledgerLines(pos); return (l * (l + 1)) / 2; };
 /** 平常的谱号先：挂 8 / 15 的谱号要平均每个音省下一条以上的加线才换（中央 C 一条加线照样高音谱号）。 */
-const BIAS: Record<ClefName, number> = { G: 0, F: 0.1, G8vb: 1, G8va: 1, G15ma: 1.5, F8vb: 1.5 };
+const BIAS: Record<ClefName, number> = { G: 0, F: 0.1, G8vb: 1, G8va: 1, G15ma: 1.5, F8vb: 1.5, TAB6: 0, TAB4: 0 };   // 六线谱 / 四线谱不参加按音高挑（pickClef 只看 PITCH_CLEFS）
 
 /** 自动谱号：给一串谱上的位置（diatonicIndex，已经算上八度线），挑加线最省的那个谱号（加线越多越难读，按三角数算）；没有音 = 上一张纸的（没有 = 高音）。
  *  滞后：上一张纸用的谱号只要不比最好的多太多（多 max(1, 一成) 条以内）就接着用，翻纸不来回跳。 */
@@ -36,8 +37,8 @@ export function autoClef(positions: readonly number[], prev: ClefName | null = n
 }
 function pickClef(cost: (c: ClefName) => number, n: number, prev: ClefName | null): ClefName {
   let best: ClefName = "G", bc = Infinity;
-  for (const c of CLEFS) { const v = cost(c); if (v < bc - 1e-9) { bc = v; best = c; } }
-  if (prev && cost(prev) <= bc + Math.max(1, 0.1 * n)) return prev;
+  for (const c of PITCH_CLEFS) { const v = cost(c); if (v < bc - 1e-9) { bc = v; best = c; } }
+  if (prev && !isTabClef(prev) && cost(prev) <= bc + Math.max(1, 0.1 * n)) return prev;
   return best;
 }
 /** 一段自动八度线的阅读成本（加线的单位）：比为了几个音换谱号便宜，比一两条加线贵。 */
@@ -88,7 +89,7 @@ const MIDDLE_C = 28;   // diatonicIndex(C4)
 export function displayStates(tokens: readonly Token[], start: ClefName): { clef: ClefName[]; ott: number[] } {
   const clef: ClefName[] = new Array(tokens.length), ott: number[] = new Array(tokens.length);
   let c = start, o = 0;
-  tokens.forEach((t, i) => { if (t.kind === "clef") c = t.clef; else if (t.kind === "ottava") o = t.shift; clef[i] = c; ott[i] = o; });
+  tokens.forEach((t, i) => { if (t.kind === "clef") { if (!isTabClef(t.clef)) c = t.clef; } else if (t.kind === "ottava") o = t.shift; clef[i] = c; ott[i] = o; });
   return { clef, ott };
 }
 
@@ -170,11 +171,13 @@ export function autoGrand(tokens: readonly Token[], single: ClefName, autoOtt: b
 /** 一段 × 一个声部最后怎么画（resolveSongLooks）。clef = 单谱表开头挑的谱号（纸头手选的谱号记号另算，画的时候照记号走）；大谱表时 = 退回单谱表会用的那个（写进每段那份谱用）。
  *  first = 第一个音那里实际用着的谱号（纸头手选的算上；合租分家谱用）。grand：explicit = 手选的、auto = 自动变出来的、null = 一行。 */
 export interface ResolvedLook { staves: 1 | 2; clef: ClefName; first: ClefName; autoOtt: boolean; grand: "explicit" | "auto" | null }
+/** 谱号「自动」时画成六线谱 / 四线谱的声部（v0.18.0）：声部 id → 哪一种。调用方按台上那位是不是吉他 / 贝斯类交进来（谱这一层不认乐器）。 */
+export type FrettedParts = ReadonlyMap<string, TabClef>;
 /** 整首：每张纸每个声部怎么画（按纸的顺序一路接：自动的谱号和大谱表看这个声部在上一张纸的样子，滞后、不来回跳）。和视图无关——本段 / 全部 / PDF 一样。
  *  noAutoGrand = 不许自动变大谱表的声部（鼓、固定敲一个键的；合租的一家这里自己跳过）。 */
 /** trackLook = 每张纸每个声部那几样（自动八度线开没开、手选的大谱表）：调用方从 src/look trackLookOf 拿来交进来（第 17 条 17-1：「没写 = 开 / 一行」的退路只在那里；谱这一层不 import 它）。 */
 export type TrackLookFn = (paperId: string, partId: string) => { autoOttava: boolean; grand: boolean };
-export function resolveSongLooks(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>): Map<string, Map<string, ResolvedLook>> {
+export function resolveSongLooks(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>, fretted?: FrettedParts): Map<string, Map<string, ResolvedLook>> {
   const out = new Map<string, Map<string, ResolvedLook>>(), last = new Map<string, ClefName>(), lastGrand = new Map<string, boolean>();
   const shared = new Set(song.parts.flatMap((p) => (p.host ? [p.id, p.host] : [])));
   for (const paper of song.papers) {
@@ -182,18 +185,22 @@ export function resolveSongLooks(song: Song, trackLook: TrackLookFn, noAutoGrand
     for (const part of song.parts) {
       const toks = paper.tracks[part.id]; if (!toks) continue;
       const look = trackLook(paper.id, part.id), autoOtt = look.autoOttava;
-      const hc = headClefOf(toks), c = hc ?? startClef(toks, undefined, last.get(part.id) ?? null, autoOtt), ds = displayStates(toks, c);   // 纸头手选了谱号 = 开头就是它（和原来「声部写了谱号」一样画）
+      const hc = headClefOf(toks);
+      // 六线谱 / 四线谱（v0.18.0）：纸头手选的 = 它；自动 + 台上是吉他 / 贝斯类（没手选大谱表、不在合租的一家里）= 那一种。管一整段：一行、不自动八度线、不自动变大谱表；纸中间的谱号记号不起作用
+      const tab: TabClef | null = isTabClef(hc) ? hc : !hc && !look.grand && !shared.has(part.id) ? fretted?.get(part.id) ?? null : null;
+      if (tab) { m.set(part.id, { staves: 1, clef: tab, first: tab, autoOtt: false, grand: null }); lastGrand.set(part.id, false); continue; }   // last 不动：下一段不是六线谱时，自动谱号接着上一次按音高挑的
+      const c = hc ?? startClef(toks, undefined, last.get(part.id) ?? null, autoOtt), ds = displayStates(toks, c);   // 纸头手选了谱号 = 开头就是它（和原来「声部写了谱号」一样画）
       const grand = look.grand ? "explicit" : !shared.has(part.id) && !noAutoGrand?.has(part.id) && autoGrand(toks, c, autoOtt, lastGrand.get(part.id) ?? false) ? "auto" : null;
       const fi = toks.findIndex((t) => t.kind === "note"), first = hc ?? (fi >= 0 ? ds.clef[fi] ?? c : c);
       m.set(part.id, { staves: grand ? 2 : 1, clef: c, first, autoOtt, grand });
-      last.set(part.id, ds.clef.length ? ds.clef[ds.clef.length - 1] : c); lastGrand.set(part.id, !!grand);
+      { const end = ds.clef.length ? ds.clef[ds.clef.length - 1]! : c; if (!isTabClef(end)) last.set(part.id, end); } lastGrand.set(part.id, !!grand);
     }
   }
   return out;
 }
 /** 只要单谱表开头的谱号（老接口；大谱表的不在里面）。 */
-export function resolveSongClefs(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>): Map<string, Map<string, ClefName>> {
+export function resolveSongClefs(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>, fretted?: FrettedParts): Map<string, Map<string, ClefName>> {
   const out = new Map<string, Map<string, ClefName>>();
-  for (const [pid, m] of resolveSongLooks(song, trackLook, noAutoGrand)) out.set(pid, new Map([...m].flatMap(([k, v]) => (v.staves === 1 ? [[k, v.clef] as const] : []))));
+  for (const [pid, m] of resolveSongLooks(song, trackLook, noAutoGrand, fretted)) out.set(pid, new Map([...m].flatMap(([k, v]) => (v.staves === 1 ? [[k, v.clef] as const] : []))));
   return out;
 }

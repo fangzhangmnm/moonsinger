@@ -92,7 +92,9 @@ export const soundfont = registerPerformer({
   notation: ({ extras, role }) => {
     const g = activeGm(extras, role); if (!g) return {};
     const pk = percKindOf(g);
-    return { ...(g.note !== undefined ? { xHead: true as const } : {}), ...(pk ? { perc: pk } : {}) };
+    // 吉他 / 贝斯类（v0.18.0；user 2026-11-29「支持的乐器默认自动换」）：GM 25–32 号（吉他）= 六线谱、33–38 号（原声 / 电贝斯；合成贝斯不算）= 四线谱。只在谱号「自动」时起作用；固定敲一个键的、鼓不算
+    const fretted = pk || g.note !== undefined || g.bank !== 0 ? null : g.program >= 24 && g.program <= 31 ? "TAB6" as const : g.program >= 32 && g.program <= 37 ? "TAB4" as const : null;
+    return { ...(g.note !== undefined ? { xHead: true as const } : {}), ...(pk ? { perc: pk } : {}), ...(fretted ? { fretted } : {}) };
   },
   /** 走库：没载好的这一下丢掉、顺手去载；力度 = 光标处生效的（有力度表走 MIDI 力度，旧候选走音量）；和渲染同一个 sfKey（写谱时听到的 = 播放时那个音）。 */
   audition: ({ extras, role, dyn, engine, ensureBank }) => {

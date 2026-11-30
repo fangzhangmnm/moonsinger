@@ -54,7 +54,7 @@ export type Prim =
 /** 要画的一个声部（顺序 = 总谱从上到下；隐藏的不在这里）。 */
 export interface PartView { id: string; name: string; abbr?: string; colorIdx?: number; empty?: boolean; first?: boolean; /** 只有合租叠出来的虚拟行用（v0.16.88 起真声部的谱号 / 大谱表按段算，见 resolveSongLooks）。 */ staves?: 2; hidden?: boolean; badges?: string[];
   
-  mono?: boolean; xHead?: boolean; perc?: PartPerc; ignores?: readonly string[]; lyricMute?: ReadonlySet<number>; noLyrics?: string;
+  mono?: boolean; xHead?: boolean; perc?: PartPerc; /** 台上那位是吉他 / 贝斯类（v0.18.0）：谱号「自动」时这一位画成六线谱 / 四线谱。 */ fretted?: "TAB6" | "TAB4"; ignores?: readonly string[]; lyricMute?: ReadonlySet<number>; noLyrics?: string;
   /** 没写踏板记号时留住音（踏板 11-3，宿主从台上这位的 articulation.pedal 查好）：每一段开头延音踏板就踩着——这一截不画；之后写的抬起 / 换踏板画成实色带一小段线；又写的踩下画灰（统筹「默认留住音的那一截怎么画」）。 */
   pedalHeld?: boolean;
   /** 台上那位的音域（MIDI；宿主从演奏者 / 乐器目录查好，排版不认识乐器目录）：简谱每一行的八度基准按它定；没有 = 按写的音「点最少」（第五刀 5-4）。 */
@@ -201,7 +201,7 @@ export function engrave(song: Song, o: EngraveOpts): Layout {
   // 每张纸每个声部怎么画（谱号 / 大谱表 / 自动八度线，v0.16.88 按段；自动的按整首一路挑，和视图无关）——按 C 调看也按实际的音挑：换个看法谱号不跳。鼓 / 固定敲一个键的不自动变大谱表
   const songLook = lookOf(song, o.look), textLang = textLangIn(songLook, o.locale);   // textLang = 印出来的字用哪种语言（12-4：歌里一项，跟着界面 = o.locale）；不印的提示照旧用 o.locale   // 这首歌怎么看（谱面分家第三刀：歌里的设置，只此一处读；按 C 调看的换算之前读）
   const BUILD = NOTATIONS[songLook.notation].build;   // 建轨 = 这首歌的谱种那一项（第五刀 5-2）
-  const lookAt = BUILD.looks(song, new Set(o.parts.filter((p) => p.perc || p.xHead).map((p) => p.id)));
+  const lookAt = BUILD.looks(song, new Set(o.parts.filter((p) => p.perc || p.xHead).map((p) => p.id)), new Map(o.parts.flatMap((p) => (p.fretted ? [[p.id, p.fretted] as const] : []))));   // fretted = 谱号「自动」时画成六线谱 / 四线谱的声部（v0.18.0）
   if (songLook.inCActive) { const perc = new Set(o.parts.filter((p) => p.perc).map((p) => p.id)); song = songInC(song, (id) => perc.has(id)); }   // 按 C 调看：先换算再排（鼓不换）
   // 演奏法和表情不显示（7-G）：音身上的演奏法 / 圆滑线 / 出声的换气在这里就拿掉（下标不变），力度 / 渐强渐弱建单元时跳过（staff/rows.ts → frame/units.ts fold）——不交给量和画，行高自己降。
   //   「折叠 N」按拿掉之前的数（foldedPapers）
@@ -447,7 +447,7 @@ const partsHit: Layout["parts"] = [], papersHit: Layout["papers"] = [], names: L
     const labelOf = (text: string, k: number): RowLabel => ({ text, size: tx("breath-label") / P(k), w: mw("breath-label", text) / k });
     const aux: TrackAux[] = per0.map((_q, i) => {
       const k = kScale(kinds[i]!);
-      const labels = kinds[i] === "staff" ? null : { inhale: { soft: labelOf(_tIn(textLang, "吸##记号"), k), big: labelOf(_tIn(textLang, "深吸##记号"), k) } };
+      const labels = kinds[i] === "staff" || kinds[i] === "tab6" || kinds[i] === "tab4" ? null : { inhale: { soft: labelOf(_tIn(textLang, "吸##记号"), k), big: labelOf(_tIn(textLang, "深吸##记号"), k) } };
       return labels ? { labels } : {};
     });
     const measured = per0.map((q, i) => DRAWERS[kinds[i]!].measure(q, kScale(kinds[i]!), aux[i]));

@@ -8,7 +8,7 @@
 //   v0.16.8 曾把速度做成这里的数字框 + 下拉、改了马上写，原来的速度框就打不开了——user 11-07「speed没叫你丢之前的窗口啊」（10-07 要的「有一个确认按钮才commit，这样你可以试哪个对」也跟着丢了）。
 import { _t } from "../i18n/index.ts";
 import { dropdownHtml, mountDropdowns } from "../ui/dropdown.ts";
-import { type EditorState, type Token, type ClefName, CLEFS, tempoWord, headerSpot, headerVals, setHeaderAt, setPaperHeadMinor, keyAt, keyMinorAt, timeAt, tempoAt, setClefChoice, setPaperLook, type ClefChoice, setPartHost, type HeaderSpot, type HeaderPatch } from "../score/song.ts";
+import { type EditorState, type Token, type ClefName, CLEFS, PITCH_CLEFS, isTabClef, tempoWord, headerSpot, headerVals, setHeaderAt, setPaperHeadMinor, keyAt, keyMinorAt, timeAt, tempoAt, setClefChoice, setPaperLook, type ClefChoice, setPartHost, type HeaderSpot, type HeaderPatch } from "../score/song.ts";
 import { setPartChords } from "../score/song-view.ts";
 import { lookOf, clefChoiceOf, type LookContext } from "../look/index.ts";
 import { CLEF_LABEL } from "../score/clef.ts";
@@ -46,7 +46,7 @@ export interface HeaderPanelGlue {
   /** 「自动」这一档现在挑的是什么（「低音」「大谱表」…；v0.16.88 按段算）。 */
   autoNow(paperId: string, partId: string): string;
   /** 这一段这个声部最后画成几行（自动八度线那一行只在一行时出现）。 */
-  look(paperId: string, partId: string): { staves: 1 | 2; autoOtt: boolean } | undefined;
+  look(paperId: string, partId: string): { staves: 1 | 2; autoOtt: boolean; clef: ClefName } | undefined;
   /** 打开原来的速度框：那张纸那位歌手那条上第 index 个 token（速度记号）；fresh = 刚插进去的（速度框里不改就收起 = 撤掉）。 */
   openTempo(paperId: string, partId: string, index: number, fresh: boolean): void;
   /** 歌手的名字（合租那一行的选项用）。 */
@@ -66,8 +66,10 @@ export function createHeaderPanel(g: HeaderPanelGlue): { open(paperId: string, p
         // 开头那一处（v0.16.88，user 11-09「可以高音低音grand用户每个sheet选」「一开始是auto」）：自动 / 六个谱号 / 大谱表，管「这个声部在这一段」；中途的只有六个谱号
         const paper = g.state().song.papers.find((p) => p.id === paperId), choice: ClefChoice = paper ? clefChoiceOf(paper, partId) : "auto", lk = g.look(paperId, partId);
         const clefOpts = head ? [opt("auto", _t("自动（现在：{p}）", { p: g.autoNow(paperId, partId) }), choice === "auto"), ...CLEFS.map((c) => opt(c, CLEF_LABEL[c], choice === c)), opt("grand", _t("大谱表（上高音下低音）"), choice === "grand")]
-          : [opt("", _t("不变"), v.clef === null), ...CLEFS.map((c) => opt(c, CLEF_LABEL[c], v.clef === c))];
-        const aoRow = head && lk?.staves !== 2 ? `<span class="hp-k">${_t("自动八度线")}</span>${sel([opt("on", _t("开"), lk?.autoOtt !== false), opt("off", _t("关"), lk?.autoOtt === false)], 'data-hp="ao"', _t("一串很高 / 很低的音（每个都要三条以上加线）自动画 8va / 15ma / 8vb；手写的说了算，不存进谱。只管这一段"))}` : "";
+          : [opt("", _t("不变"), v.clef === null), ...PITCH_CLEFS.map((c) => opt(c, CLEF_LABEL[c], v.clef === c))];   // 纸中间只能换按音高画的那六个（六线谱 / 四线谱管一整段）
+        const tabNow = isTabClef(lk?.clef);   // 这一段现在画成六线谱 / 四线谱（手选的 / 自动按乐器挑的）
+        const tabNote = !tabNow ? "" : `<span class="hp-k"></span><span class="hp-v hp-note">${esc(head ? _t("六线谱 / 四线谱：音写成第几品（标准定弦），音高不变；这套定弦弹不了的音画成灰的「?」。这一段里的调号、换谱号、八度线不起作用（画灰）。") : _t("这一段是六线谱 / 四线谱：中途换谱号不起作用（画灰）。"))}</span>`;
+        const aoRow = head && lk?.staves !== 2 && !tabNow ? `<span class="hp-k">${_t("自动八度线")}</span>${sel([opt("on", _t("开"), lk?.autoOtt !== false), opt("off", _t("关"), lk?.autoOtt === false)], 'data-hp="ao"', _t("一串很高 / 很低的音（每个都要三条以上加线）自动画 8va / 15ma / 8vb；手写的说了算，不存进谱。只管这一段"))}` : "";
         // 调号一项 = 一对关系大小调（v0.16.83，user 11-09「关系大小调对齐，免得没有乐理常识选错了，然后切换大小调会很方便」）；下面一行两格选大调 / 小调
         const keyOpts = [...(head ? [] : [opt("", _t("不变（{k}）", { k: keyText(bk, bm) }), v.key === null)]),
           ...KEY_ORDER.map((f) => opt(String(f), `1=${KEY_LABEL[f]} · 6=${MINOR_LABEL[f]}（${accText(f)}）`, v.key === f))];
@@ -82,7 +84,7 @@ export function createHeaderPanel(g: HeaderPanelGlue): { open(paperId: string, p
         const any = v.clef !== null || v.key !== null || v.time !== null || v.tempo !== null;
         return `<div class="ctx-hint ctx-what">${head ? _t("这张纸开头：从头开始的谱号 / 调号 / 拍号 / 速度。只管这一个声部这一段（开头的速度整张纸一起）。") : _t("从这里起的变化（「不变」= 跟前面一样）。")}</div>` +
           `<div class="hp-grid">` +
-          `<span class="hp-k">${_t("谱号")}</span>${sel(clefOpts, 'data-hp="clef"', _t("只管画，音高不变"))}` + aoRow +
+          `<span class="hp-k">${_t("谱号")}</span>${sel(clefOpts, 'data-hp="clef"', _t("只管画，音高不变"))}` + tabNote + aoRow +
           (noKey ? `<span class="hp-k">${_t("调号")}</span>${sel(keyOpts, 'data-hp="key"', noKey, true)}<span class="hp-k"></span><span class="hp-v hp-note">${esc(noKey)}</span>`
             : `<span class="hp-k">${_t("调号")}</span>${sel(keyOpts, 'data-hp="key"', _t("改调号 = 它管的音按新调号拼写，音高不变"))}` + modeRow) +
           `<span class="hp-k">${_t("拍号")}</span><span class="hp-v">${sel(timeOpts, 'data-hp="time"')}` +

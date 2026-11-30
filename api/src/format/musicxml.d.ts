@@ -42,9 +42,11 @@ export interface Written {
     manualBars: Record<string, number[]>;
     unwritten: string[];
 }
+export declare const tabDetailsXml: (c: ClefName, number?: number) => string;
 export declare const clefXml: (c: ClefName) => string;
-/** MusicXML <clef> → 谱号（中音 / 打击乐 / TAB 这些不认 = null）。 */
-export declare function clefOfXml(sign: string | undefined, octave: string | undefined): ClefName | null;
+/** MusicXML <clef> → 谱号（中音 / 打击乐这些不认 = null）。TAB（v0.18.0）：lines = 同一个 <attributes> 里 <staff-details><staff-lines> 写的线数——四条 = 四线谱，别的 / 没写 = 六线谱
+ *  （定弦跟着谱号走、照标准的；文件里写的别的定弦这一版不读）。 */
+export declare function clefOfXml(sign: string | undefined, octave: string | undefined, lines?: number): ClefName | null;
 /** 几条声部 → 整份 MusicXML。manualBars = 声部 id → 人插的小节线（小节序号，1 起）；unwritten = 还没写音高的音（note id，各声部一起）。 */
 export declare function writeMusicXml(doc: ScoreXml, meta: WriteMeta): Written;
 export interface ReadPart {

@@ -6286,6 +6286,24 @@ export declare const S: {
     readonly "\u4F4E\u97F3 8vb": {
         readonly en: "Bass 8vb";
     };
+    readonly 六线谱: {
+        readonly en: "Tab (6 lines)";
+    };
+    readonly 四线谱: {
+        readonly en: "Tab (4 lines)";
+    };
+    readonly "\u516D\u7EBF\u8C31\uFF1A\u516D\u6761\u7EBF = \u5409\u4ED6\u7684\u516D\u6839\u5F26\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u5199\u6210\u7B2C\u51E0\u54C1": {
+        readonly en: "Tablature, 6 lines = the six guitar strings (standard tuning); notes are written as fret numbers";
+    };
+    readonly "\u56DB\u7EBF\u8C31\uFF1A\u56DB\u6761\u7EBF = \u8D1D\u65AF\u7684\u56DB\u6839\u5F26\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u5199\u6210\u7B2C\u51E0\u54C1": {
+        readonly en: "Tablature, 4 lines = the four bass strings (standard tuning); notes are written as fret numbers";
+    };
+    readonly "\u516D\u7EBF\u8C31 / \u56DB\u7EBF\u8C31\uFF1A\u97F3\u5199\u6210\u7B2C\u51E0\u54C1\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u9AD8\u4E0D\u53D8\uFF1B\u8FD9\u5957\u5B9A\u5F26\u5F39\u4E0D\u4E86\u7684\u97F3\u753B\u6210\u7070\u7684\u300C?\u300D\u3002\u8FD9\u4E00\u6BB5\u91CC\u7684\u8C03\u53F7\u3001\u6362\u8C31\u53F7\u3001\u516B\u5EA6\u7EBF\u4E0D\u8D77\u4F5C\u7528\uFF08\u753B\u7070\uFF09\u3002": {
+        readonly en: "Tablature: notes are written as fret numbers (standard tuning); pitches don't change. Notes this tuning can't play are drawn as a gray ‘?’. Key signatures, clef changes and octave lines in this section have no effect (drawn gray).";
+    };
+    readonly "\u8FD9\u4E00\u6BB5\u662F\u516D\u7EBF\u8C31 / \u56DB\u7EBF\u8C31\uFF1A\u4E2D\u9014\u6362\u8C31\u53F7\u4E0D\u8D77\u4F5C\u7528\uFF08\u753B\u7070\uFF09\u3002": {
+        readonly en: "This section is tablature: a clef change in the middle has no effect (drawn gray).";
+    };
     readonly 高音谱号: {
         readonly en: "Treble clef";
     };
@@ -6720,9 +6738,6 @@ export declare const S: {
     };
     readonly 乐器音色库被你删了: {
         readonly en: "The instrument library was deleted by you";
-    };
-    readonly "\u5927\u5C0F\u4E0D\u5BF9\uFF08{n} \u2260 {bytes}\uFF09": {
-        readonly en: "Wrong size ({n} ≠ {bytes})";
     };
     readonly 比目录里说的大: {
         readonly en: "Larger than the catalog says";

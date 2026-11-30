@@ -1,4 +1,4 @@
-import { type ClefName, type Token, type Song } from "./song.ts";
+import { type ClefName, type TabClef, type Token, type Song } from "./song.ts";
 /** 这个谱号下，同一个实际音高在谱上要往上挪几级（高音谱号 = 0）。下加 8 = 谱上写高一个八度（实际低八度）= +7。 */
 export declare const CLEF_SHIFT: Record<ClefName, number>;
 export declare const isFClef: (c: ClefName) => boolean;
@@ -55,6 +55,8 @@ export interface ResolvedLook {
     autoOtt: boolean;
     grand: "explicit" | "auto" | null;
 }
+/** 谱号「自动」时画成六线谱 / 四线谱的声部（v0.18.0）：声部 id → 哪一种。调用方按台上那位是不是吉他 / 贝斯类交进来（谱这一层不认乐器）。 */
+export type FrettedParts = ReadonlyMap<string, TabClef>;
 /** 整首：每张纸每个声部怎么画（按纸的顺序一路接：自动的谱号和大谱表看这个声部在上一张纸的样子，滞后、不来回跳）。和视图无关——本段 / 全部 / PDF 一样。
  *  noAutoGrand = 不许自动变大谱表的声部（鼓、固定敲一个键的；合租的一家这里自己跳过）。 */
 /** trackLook = 每张纸每个声部那几样（自动八度线开没开、手选的大谱表）：调用方从 src/look trackLookOf 拿来交进来（第 17 条 17-1：「没写 = 开 / 一行」的退路只在那里；谱这一层不 import 它）。 */
@@ -62,6 +64,6 @@ export type TrackLookFn = (paperId: string, partId: string) => {
     autoOttava: boolean;
     grand: boolean;
 };
-export declare function resolveSongLooks(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>): Map<string, Map<string, ResolvedLook>>;
+export declare function resolveSongLooks(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>, fretted?: FrettedParts): Map<string, Map<string, ResolvedLook>>;
 /** 只要单谱表开头的谱号（老接口；大谱表的不在里面）。 */
-export declare function resolveSongClefs(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>): Map<string, Map<string, ClefName>>;
+export declare function resolveSongClefs(song: Song, trackLook: TrackLookFn, noAutoGrand?: ReadonlySet<string>, fretted?: FrettedParts): Map<string, Map<string, ClefName>>;

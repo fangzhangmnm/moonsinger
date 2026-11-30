@@ -50,7 +50,7 @@ export interface AuditionCtx extends RoleCtx {
 /** 试听用谁出声；gainDb = 力度带来的那部分（通道的增益 / 声像归轨，胶水加）。null = 这一下不出声。 */
 export type AuditionTarget = { inst: AuditionInst; key: (midi: number) => number; vel: number; gainDb: number };
 /** 谱上怎么画这位（只是画法，数据不动）：xHead = 固定敲一个键 → × 符头；perc = 鼓 / 音效 → 鼓谱。 */
-export type Notation = { xHead?: true; perc?: PercKind };
+export type Notation = { xHead?: true; perc?: PercKind; /** 吉他 / 贝斯类（v0.18.0）：谱号「自动」时画成六线谱 / 四线谱。 */ fretted?: "TAB6" | "TAB4" };
 /** 乐器页「怎么演」里这位自报的一行（ADR-0004 §2.5「槽旁的参数行由插件自报，不是 main.ts 写死」；2026-10-15 刀 5 之一）：
  *  control / note = HTML 片段（宿主的 row() 排版；按钮带 data-v，按到了回 onInspector）；place = 放哪：主块（默认）/ 「高级」折叠 / 末尾。 */
 /** 乐器页上的一行。id = 和「现在的默认」比的那一行（DefaultRowDef.id，16-6；不比的行不给）；value = 这一行的值写成一句话（「现在的默认」那一句用同一个函数在默认的那一位上再算一次）。 */

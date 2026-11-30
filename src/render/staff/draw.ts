@@ -3,7 +3,7 @@
 //   created 2026-11-11 by Claude Opus 5.5（谱面分家施工单 1b-6a：代码原样从 engrave.ts 搬出；框架交来的东西都在 StaffDrawCtx 里）。
 import { TEMPO_EM, type TextRole } from "../text/index.ts";
 import { _tIn, type Lang } from "../../i18n/index.ts";
-import { swellOf, type ClefName, type Song, type PaperSeg, type NoteTok, type Staff, TPQ, WHOLE, headLen } from "../../score/song.ts";
+import { swellOf, isTabClef, type ClefName, type Song, type PaperSeg, type NoteTok, type Staff, TPQ, WHOLE, headLen } from "../../score/song.ts";
 import { dynOverridden } from "../../score/perform.ts";
 import { navWhy } from "../../score/repeats.ts";
 import { type Pitch, diatonicIndex } from "../../score/pitch.ts";
@@ -20,7 +20,7 @@ import { layDynamics, layGroove, layNav, layTempo, layNoteDynamics, layPedals, t
 import { CLEF_GLYPH } from "./units.ts";
 import { CLEF_CUE, KEY_LABEL_W } from "../../look/marks.ts";
 import type { Unit, Chunk } from "../frame/units.ts";
-import { stemInput, posD, shAt, percAt, clefW, noteheadW } from "./measure.ts";
+import { stemInput, posD, shAt, percAt, clefW, noteheadW, tabAt, tabLine, tabBottom, tabMid } from "./measure.ts";
 import { NOTEHEAD_X } from "../../look/spacing.ts";
 import type { Prim, EngraveOpts, Layout, HitNote, RestHit, LyricHit, MarkHit, DynHit, ClefHit, Slot, CaretHead, SystemBox } from "../engrave.ts";
 import type { StaffTrack } from "./measure.ts";
@@ -89,12 +89,18 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
     const tokAt = (q: StaffTrack, i: number | undefined): { tok?: number } => { const id = i !== undefined && i >= 0 ? q.tokens[i]?.id : undefined; return id !== undefined ? { tok: id } : {}; };
 
   // ── 画字的小函数（原 engrave() 里的；1b-6a 搬来） ──
-  const staffHit = (r: number) => ({ y: yOf(r, TOP_LINE) - P(1.2), h: yOf(r, BOTTOM_LINE) - yOf(r, TOP_LINE) + P(2.4) });
-  const drawTime = (r: number, x0: number, beats: number, beatType: number, cls: string, T: { tok?: number } = {}) => {
+  /** 这一行最下面那条线在第几级（六线谱 / 四线谱的行身比五线谱高）。 */
+  const bottomD = (r: number): number => { const k = rows[r]?.kind; return k === "tab6" ? tabBottom(6) : k === "tab4" ? tabBottom(4) : BOTTOM_LINE; };
+  const staffHit = (r: number) => ({ y: yOf(r, TOP_LINE) - P(1.2), h: yOf(r, bottomD(r)) - yOf(r, TOP_LINE) + P(2.4) });
+  /** 一个实心圆点（路径；六线谱的反复小节线用——屏幕和 PDF 同一份）。 */
+  const dotPath = (cx: number, cy: number, r: number): string => { const k = r * 0.5523; return `M${cx - r},${cy}C${cx - r},${cy - k} ${cx - k},${cy - r} ${cx},${cy - r}C${cx + k},${cy - r} ${cx + r},${cy - k} ${cx + r},${cy}C${cx + r},${cy + k} ${cx + k},${cy + r} ${cx},${cy + r}C${cx - k},${cy + r} ${cx - r},${cy + k} ${cx - r},${cy}Z`; };
+  /** 一个椭圆圈（路径，描边；六线谱里二分 / 全音符的品位数字外面套一圈）。 */
+  const ringPath = (cx: number, cy: number, rx: number, ry: number): string => { const kx = rx * 0.5523, ky = ry * 0.5523; return `M${cx - rx},${cy}C${cx - rx},${cy - ky} ${cx - kx},${cy - ry} ${cx},${cy - ry}C${cx + kx},${cy - ry} ${cx + rx},${cy - ky} ${cx + rx},${cy}C${cx + rx},${cy + ky} ${cx + kx},${cy + ry} ${cx},${cy + ry}C${cx - kx},${cy + ry} ${cx - rx},${cy + ky} ${cx - rx},${cy}Z`; };
+  const drawTime = (r: number, x0: number, beats: number, beatType: number, cls: string, T: { tok?: number } = {}, mid = MID_LINE) => {
     const num = timeSigDigits(beats), den = timeSigDigits(beatType);
     const wn = [...num].length * W.timeSigDigit, wd = [...den].length * W.timeSigDigit, cw = Math.max(wn, wd);
-    put(r, { ...T, t: "glyph", x: P(x0 + (cw - wn) / 2), y: yOf(r, 36), ch: num, cls });
-    put(r, { ...T, t: "glyph", x: P(x0 + (cw - wd) / 2), y: yOf(r, 32), ch: den, cls });
+    put(r, { ...T, t: "glyph", x: P(x0 + (cw - wn) / 2), y: yOf(r, mid + 2), ch: num, cls });
+    put(r, { ...T, t: "glyph", x: P(x0 + (cw - wd) / 2), y: yOf(r, mid - 2), ch: den, cls });
     return cw;
   };
   // 速度记号（「Andante ♩ = 88」）：两种行共用的挂件（ornaments/index.ts tempoAt / layTempo，第四刀 4-3 原样搬出）
@@ -132,25 +138,27 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
         const row = rowOf(s, r, k), clef: ClefName = q.staves === 2 ? (k ? "F" : "G") : clefAtSys(q, s), base = baseClef(clef);
         if (rows[row]) rows[row].x1 = P(staffEnd[s]);
         const pm = pmode[r];   // 鼓谱：一线谱 = 中间那一条；打击乐谱号；没有调号、不能点谱号换
-        for (let L = 0; L < 5; L++) { if (pm === "one" && L !== 2) continue; const y = yOf(row, BOTTOM_LINE + 2 * L); put(row, { t: "line", x1: P(MARGIN + ind), y1: y, x2: P(staffEnd[s]), y2: y, w: P(ENGRAVE.staffLine), cls: "staff" }); }
+        const tb = q.tab, nS = tb ? tb.strings.length : 0;   // 六线谱 / 四线谱（v0.18.0）：一根弦一条线、行首写「TAB」、没有调号
+        for (let L = 0; L < (tb ? nS : 5); L++) { if (!tb && pm === "one" && L !== 2) continue; const y = yOf(row, tb ? tabLine(L) : BOTTOM_LINE + 2 * L); put(row, { t: "line", x1: P(MARGIN + ind), y1: y, x2: P(staffEnd[s]), y2: y, w: P(ENGRAVE.staffLine), cls: "staff" }); }
         let hx = MARGIN + ind + 0.6;
         if (pm) put(row, { t: "glyph", x: P(hx), y: yOf(row, MID_LINE), ch: PERC_CLEF, cls: "clef perc-clef" });
+        else if (tb) { const bodyH = (TOP_LINE - tabBottom(nS)) / 2, fs = P(bodyH / 3 * 0.92); ["T", "A", "B"].forEach((ch, i) => put(row, { ...tokAt(q, clefSrcAtSys(q, s)), t: "text", x: P(hx + clefW(q) / 2), y: yOf(row, TOP_LINE) + P(bodyH * (i + 0.5) / 3) + fs * 0.36, s: ch, cls: "clef tab-clef", size: fs, anchor: "middle" })); }
         else put(row, { ...tokAt(q, clefSrcAtSys(q, s)), t: "glyph", x: P(hx), y: yOf(row, base === "F" ? 36 : 32), ch: CLEF_GLYPH[clef], cls: "clef" });   // 管着这一行的谱号记号（轨开头的、行中间换的）挂在行首谱号上（守卫 4）   // 高音谱号挂 G 线（第 2 线）、低音谱号挂 F 线（第 4 线）；八度谱号的小 8 / 15 在字形里
         if (!pm && !q.vrt) clefs.push({ kind: "start", paper: paper.id, part: q.p.id, index: clefSrcAtSys(q, s), system: row, x: P(hx - 0.3), ...staffHit(row), w: P(clefW(q) + 0.6) });   // 点谱号 = 谱头面板（v0.9.28；v0.16.50 大谱表上下两个谱号也能点——user「高音谱号为什么点不中」，原来只给单谱表建了点击区）
         hx += clefW(q) + 1.0;
         const keyX0 = hx;
-        const fk = pm ? 0 : f;
+        const fk = pm || tb ? 0 : f;
         drawKeySig(row, hx, fk, "keysig", base, tokAt(q, srcAtSys(q, s, "key"))); hx += Math.abs(fk) * 1.05;
         if (s === 0) {
           // 谱头记号的点击区域：谱号 + 调号一块（改调号）、拍号（改拍号）、上方速度（改速度）
           if (q.head.idx.key !== undefined) marks.push({ index: q.head.idx.key, kind: "key", system: row, x: P(keyX0 - 0.3), ...staffHit(row), w: P(Math.max(1.2, hx - keyX0 + 0.3)) });   // 调号（谱号那一块归谱号，v0.9.28）
           // 「1=X」（v0.16.10）：按 C 调看 = 写原来的调；专业模式没有升降号 = 淡的「1=C」提示（不占宽）。字也能点（同调号）
           //   小调（v0.16.83）= 每一处都写淡的「6=X」（按 C 调看 = 照印），哪里从 la 数一眼看得见
-          const lab = k === 0 && q.head.idx.key !== undefined ? (look.inCActive ? q.head.real : pm ? f : fk === 0 || q.head.minor ? fk : null) : null;
+          const lab = k === 0 && q.head.idx.key !== undefined ? (look.inCActive ? q.head.real : pm || tb ? f : fk === 0 || q.head.minor ? fk : null) : null;
           //   鼓谱照规矩不画调号：行首也给淡的「1=D」提示（编辑器里有、不印；这个调号是真的状态，换成有音高的乐器就管用；统筹裁定 5-3）
-          if (lab !== null) keyLabel(row, keyX0 - 0.1, lab, !!pm || !look.inCActive, q.head.idx.key!, q.head.minor, tokAt(q, q.head.idx.key), !!pm);
+          if (lab !== null) keyLabel(row, keyX0 - 0.1, lab, !!pm || !!tb || !look.inCActive, q.head.idx.key!, q.head.minor, tokAt(q, q.head.idx.key), !!pm);
           if (fk) hx += 0.8;
-          const cw = drawTime(row, hx, q.head.time.beats, q.head.time.beatType, "timesig", tokAt(q, q.head.idx.time));
+          const cw = drawTime(row, hx, q.head.time.beats, q.head.time.beatType, "timesig", tokAt(q, q.head.idx.time), tb ? tabMid(nS) : MID_LINE);
           if (q.head.idx.time !== undefined) marks.push({ index: q.head.idx.time, kind: "time", system: row, x: P(hx - 0.3), ...staffHit(row), w: P(cw + 0.6) });
           if (k === 0 && q.p.id === owner && q.head.idx.tempo !== undefined) { const ti = q.head.idx.tempo; layTempo(ornOf(q, r), row, MARGIN + ind + 0.6, q.head.bpm, "tempo", ti, prevBpm === null || prevBpm === q.head.bpm ? undefined : q.head.bpm > prevBpm ? "up" : "down"); }   // 速度 = 挂件第 7 样
         }
@@ -173,6 +181,8 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
     // × 符头：这个声部台上那位固定敲一个键（鼓件 / 音效固定原速）——谱上写的音高照留、只是不拿来出声，画成 × 让人一眼看出来（user 2026-10-08「披露就用x」）
     const pm = pmode[r], percHere = !!pm && !!q.p.perc;   // 鼓谱：符头按仓鼠的表（每个音各自的）、不画升降号
     const xHead = !!q.p.xHead && !percHere;
+    const tb = q.tab, nS = tb ? tb.strings.length : 0;   // 六线谱 / 四线谱：休止符 / 拍号按这一行的正中摆
+    const restMid = tb ? tabMid(nS) : MID_LINE, restHi = tb ? restMid + 2 : 36;
     /** 鼓谱上这个音的符头字形 + 宽（按时值挑黑 / 二分 / 全）。 */
     const percHead = (c: Chunk, p: Pitch) => { const pi = percAt(q, p), hd = (pi?.head === "custom" && pi.smufl ? PERC_SMUFL[pi.smufl] : undefined) ?? PERC_HEAD[pi?.head ?? "normal"] ?? PERC_HEAD.normal, k = c.base >= WHOLE ? 2 : c.base >= TPQ * 2 ? 1 : 0; return { ch: hd.ch[k], w: hd.w[k] }; };
     // 气声（2026-10-10，user「x同意，做支持」）：这个音画 × 符头（念白 / 说唱的标准写法）——和上面的 × 同一个意思：谱上的音高不拿来出声
@@ -195,17 +205,17 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
           let L = sysStarts[c.system] ?? c.x, R = staffEnd[c.system] ?? right;
           for (let i = k - 1; i >= 0; i--) { const v = units[i]; if (v.system !== c.system) break; if (v.kind === "chunk" || v.w <= 1e-6) continue; L = v.kind === "bar" ? v.x + (v.repeat ? v.w - 0.4 : 0.7) : v.x + v.w; break; }
           for (let i = k + 1; i < units.length; i++) { const v = units[i]; if (v.system !== c.system) break; if (v.kind === "bar") { R = v.x + 0.7; break; } }
-          const rx = P((L + R) / 2 - W.restWhole / 2), ry = pm !== "one" ? yOf(row, 36) : yOf(row, MID_LINE);
+          const rx = P((L + R) / 2 - W.restWhole / 2), ry = pm !== "one" ? yOf(row, restHi) : yOf(row, MID_LINE);
           put(row, { tok: tokOf(c), t: "glyph", x: rx, y: ry, ch: GLYPH.restWhole, cls: cls ? `rest ${cls}` : "rest" });
-          if (c.j === 0 && c.index >= 0) rests.push({ index: c.index, system: row, x: rx, y: yOf(row, MID_LINE), w: P(1.2) });
+          if (c.j === 0 && c.index >= 0) rests.push({ index: c.index, system: row, x: rx, y: yOf(row, restMid), w: P(1.2) });
           return;
         }
         const g = c.base >= WHOLE ? GLYPH.restWhole : c.base >= TPQ * 2 ? GLYPH.restHalf : c.base >= TPQ ? GLYPH.restQuarter
           : c.base >= TPQ / 2 ? GLYPH.rest8th : c.base >= TPQ / 4 ? GLYPH.rest16th : GLYPH.rest32nd;
-        const ry = c.base >= WHOLE && pm !== "one" ? yOf(row, 36) : yOf(row, MID_LINE);   // 全休止挂在第四线下；一线谱 = 挂在那条线下
+        const ry = c.base >= WHOLE && pm !== "one" ? yOf(row, restHi) : yOf(row, restMid);   // 全休止挂在第四线下；一线谱 = 挂在那条线下
         put(row, { tok: tokOf(c), t: "glyph", x: P(c.x + 0.35), y: ry, ch: g, cls: cls ? `rest ${cls}` : "rest" });
-        if (c.j === 0 && c.index >= 0 && !c.pad) rests.push({ index: c.index, system: row, x: P(c.x + 0.35), y: yOf(row, MID_LINE), w: P(1.2) });   // 补齐的淡色休止不能点（点它 = 点空白：落到那个小节开头的落点）
-        if (c.dotted) put(row, { tok: tokOf(c), t: "glyph", x: P(c.x + 0.35 + 1.5), y: yOf(row, 35), ch: GLYPH.augmentationDot, cls });
+        if (c.j === 0 && c.index >= 0 && !c.pad) rests.push({ index: c.index, system: row, x: P(c.x + 0.35), y: yOf(row, restMid), w: P(1.2) });   // 补齐的淡色休止不能点（点它 = 点空白：落到那个小节开头的落点）
+        if (c.dotted) put(row, { tok: tokOf(c), t: "glyph", x: P(c.x + 0.35 + 1.5), y: yOf(row, restMid + 1), ch: GLYPH.augmentationDot, cls });
         return;
       }
       const ds = (c.pitches.length ? c.pitches : [c.pitch!]).map((pp) => dIdx(pp, c.staff, c.index));   // 叠音的符头从高到低；第一个 = 旋律线
@@ -214,14 +224,14 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
       //   「如果音是灰色的话，它对应的升降号也应该对齐是灰色」；规矩：音头是什么颜色，它自己的升降号就是什么颜色——简谱那边 jp-acc.chord-mute 早就是这样）
       const headMute = (k: number): string[] => [k > 0 && !!q.p.mono ? "chord-mute" : "", c.whisper && whisperMute ? "art-mute" : ""].filter(Boolean);
       c.accs.forEach((a, k) => {
-        if (a === null || percHere) return;
+        if (a === null || percHere || tb) return;   // 六线谱不画升降号（品位已经是实际的音）
         const ag = a === 1 ? GLYPH.accidentalSharp : a === -1 ? GLYPH.accidentalFlat : a === 2 ? GLYPH.accidentalDoubleSharp : a === -2 ? GLYPH.accidentalDoubleFlat : GLYPH.accidentalNatural;
         const near = c.accs.slice(0, k).some((b, kk) => b !== null && Math.abs(ds[kk] - ds[k]) < 3);   // 挨得近的两个临时记号错开一列
         const hm = headMute(k), acls = hm.length ? [cls ?? "", ...hm].filter(Boolean).join(" ") : cls;   // 没画灰的照旧（类一个字都不变）
         put(row, { tok: tokOf(c), t: "glyph", x: P(c.x - 1.1) - (near ? P(1.1) : 0) - (c.art.includes("ghost") ? P(0.6) : 0), y: yOf(row, ds[k]), ch: ag, cls: acls });   // 幽灵音：给左括号让位
       });
       const ledgers = new Set<number>();
-      for (const dd of ds) { for (let L = 28; L >= dd; L -= 2) ledgers.add(L); for (let L = 40; L <= dd; L += 2) ledgers.add(L); }
+      if (!tb) for (const dd of ds) { for (let L = 28; L >= dd; L -= 2) ledgers.add(L); for (let L = 40; L <= dd; L += 2) ledgers.add(L); }
       for (const L of ledgers) put(row, { t: "line", x1: x0 - P(ENGRAVE.ledgerExt), y1: yOf(row, L), x2: x0 + nhW(c) + P(ENGRAVE.ledgerExt), y2: yOf(row, L), w: P(ENGRAVE.ledger), cls: "ledger" });
       const ng = xOf(c) ? (c.base >= WHOLE ? GLYPH.noteheadXWhole : c.base >= TPQ * 2 ? GLYPH.noteheadXHalf : GLYPH.noteheadXBlack) : c.base >= WHOLE ? GLYPH.noteheadWhole : c.base >= TPQ * 2 ? GLYPH.noteheadHalf : GLYPH.noteheadBlack;
       let shifted = false;
@@ -229,6 +239,16 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
         const second = k > 0 && Math.abs(ds[k - 1] - dd) === 1 && !shifted; shifted = second;   // 二度：下面那个符头往右错开（连着的二度交错）
         // 单声乐器的声部：下面的音灰掉、只唱最上面（user「叠音声部换单声乐器时下方音数据结构上保留，但是变灰」）——和它的升降号同一份（headMute）
         if (c.j === 0 && k > 0) chordHeads.push({ ...tag, index: c.index, system: row, x: second ? x0 + nhW(c) * 0.95 : x0, y: yOf(row, dd), w: nhW(c) });
+        if (tb) {   // 六线谱 / 四线谱：符头 = 第几品的数字，压在那根弦的线上（底下垫一块纸色）；二分 / 全音符外面套一圈；连过来的那一段加括号；
+          //   固定敲一个键 / 气声 = x；弹不了的（这套定弦里没有这个音）= 灰的「?」，画在谱外面（纪律：做不到的画灰）
+          const spot = tabAt(tb, (c.pitches.length ? c.pitches : [c.pitch!])[k]!, c.index), cont = c.j > 0 || !!c.tie;
+          const s0 = xOf(c) ? "x" : spot.fret === null ? "?" : String(spot.fret), str = cont && s0 !== "?" ? `(${s0})` : s0;
+          const fs = tx("tab-fret"), w = P(mw("tab-fret", str)), cx = x0 + nhW(c) / 2, yy = yOf(row, dd);
+          put(row, { t: "rect", x: cx - w / 2 - P(0.1), y: yy - fs * 0.5, w: w + P(0.2), h: fs, cls: "tab-bg" });
+          put(row, { tok: tokOf(c), t: "text", x: cx, y: yy + fs * 0.36, s: str, cls: ["note", "tab-fret", cls ?? "", ...headMute(k), spot.fret === null ? "art-mute" : ""].filter(Boolean).join(" "), size: fs, anchor: "middle" });
+          if (c.base >= TPQ * 2) put(row, { tok: tokOf(c), t: "path", d: ringPath(cx, yy, Math.max(w / 2 + P(0.28), P(0.8)), fs * 0.64), cls: ["tab-ring", cls ?? ""].filter(Boolean).join(" ") });
+          return;
+        }
         const hch = percHere && !xOf(c) ? percHead(c, (c.pitches.length ? c.pitches : [c.pitch!])[k]).ch : ng;
         put(row, { tok: tokOf(c), t: "glyph", x: second ? x0 + nhW(c) * 0.95 : x0, y: yOf(row, dd), ch: hch, cls: ["note", cls ?? "", ...headMute(k)].filter(Boolean).join(" ") });
         if (c.art.includes("ghost")) {   // 幽灵音 = 符头两边一对括号（SMuFL noteheadParenthesisLeft / Right；墨迹按 canvas 量的）
@@ -237,7 +257,7 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
           put(row, { tok: tokOf(c), t: "glyph", x: hx + nhW(c) + P(0.25), y: yOf(row, dd), ch: "\u{E0F6}", cls: pc });
         }
       });
-      if (c.dotted) put(row, { tok: tokOf(c), t: "glyph", x: x0 + nhW(c) + P(0.3), y: yOf(row, d % 2 === 0 ? d + 1 : d), ch: GLYPH.augmentationDot, cls });
+      if (c.dotted) put(row, { tok: tokOf(c), t: "glyph", x: x0 + nhW(c) + P(0.3), y: yOf(row, tb ? d + 1 : d % 2 === 0 ? d + 1 : d), ch: GLYPH.augmentationDot, cls });
       if (c.j === 0) notes.push({ ...tag, index: c.index, system: row, x: x0, y, w: nhW(c), d: diatonicIndex(c.pitch!) });   // d = 真的音级（拖音高用），不带谱号位移
       if (c.j === 0 && !c.tie) spots.push({ index: c.index, sys: c.system, row, cx0: x0 + nhW(c) / 2, mx0: x0 - P(0.6), mx1: x0 + nhW(c) + P(0.4), lyric: c.lyric, tok: tokOf(c), cls, mute: !!q.p.lyricMute?.has(tokens[c.index]?.id ?? -1), hyph: !!(tokens[c.index] as NoteTok).hyph });   // 歌词锚点：字归框架（engrave.ts layLyrics）
     };
@@ -251,19 +271,27 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
         for (let k = 0; k < q.staves; k++) {
           const rr = rowOf(u.system, r, k), clef = clefOf((k + 1) as Staff, u.index), sh = clef === "F" ? 12 : 0;
           if (u.kind === "bar") bars.push({ system: rr, x: P(u.x + 0.7) });
-          if (u.kind === "bar" && u.repeat) {   // 反复小节线：Bravura 字形（|: = E040、:| = E041、:|: = E042；一条谱高）；:| 一共放几遍 > 2 = 上面写「×3」
+          if (u.kind === "bar" && u.repeat && tb) {   // 六线谱的反复小节线：自己画（粗线 + 细线 + 两个点，一条谱高；Bravura 的字形只有五线谱那么高）
+            const top = yOf(rr, TOP_LINE), bot = yOf(rr, tabBottom(nS)), md = tabMid(nS), rc = "repeat-bar" + navMute(u.index), RT = { tok: tokens[u.index].id }, x0r = u.x + 0.4;
+            const thick = (x: number) => put(rr, { ...RT, t: "line", x1: P(x), y1: top, x2: P(x), y2: bot, w: P(0.5), cls: rc }), thin = (x: number) => put(rr, { ...RT, t: "line", x1: P(x), y1: top, x2: P(x), y2: bot, w: P(ENGRAVE.thinBar), cls: rc });
+            const dots = (x: number) => { for (const dd of [md + 3, md - 3]) put(rr, { ...RT, t: "path", d: dotPath(P(x), yOf(rr, dd), P(0.24)), cls: rc }); };
+            if (u.repeat === "start") { thick(x0r + 0.25); thin(x0r + 0.85); dots(x0r + 1.25); }
+            else if (u.repeat === "end") { dots(x0r + 0.22); thin(x0r + 0.62); thick(x0r + 1.22); }
+            else { dots(x0r + 0.1); thick(x0r + 0.6); dots(x0r + 1.1); }
+            if (u.times && u.times > 2 && k === 0) { const times = u.times, bx = P(u.x + 0.4 + (u.repeat === "both" ? 1.2 : 1.47)), cl = "nav-mark" + navMute(u.index); attach(rr, "nav", () => placeAbove(rr, 0.6, (y) => prims.push({ t: "text", x: bx, y, s: `×${times}`, cls: cl, size: tx("nav-mark"), anchor: "end" }))); }
+          } else if (u.kind === "bar" && u.repeat) {   // 反复小节线：Bravura 字形（|: = E040、:| = E041、:|: = E042；一条谱高）；:| 一共放几遍 > 2 = 上面写「×3」
             put(rr, { t: "glyph", x: P(u.x + 0.4), y: yOf(rr, BOTTOM_LINE), ch: u.repeat === "start" ? "\u{E040}" : u.repeat === "end" ? "\u{E041}" : "\u{E042}", cls: "repeat-bar" + navMute(u.index), tok: tokens[u.index].id });
             if (u.times && u.times > 2 && k === 0) { const times = u.times, bx = P(u.x + 0.4 + (u.repeat === "both" ? 1.2 : 1.47)), cl = "nav-mark" + navMute(u.index); attach(rr, "nav", () => placeAbove(rr, 0.6, (y) => prims.push({ t: "text", x: bx, y, s: `×${times}`, cls: cl, size: tx("nav-mark"), anchor: "end" }))); }   // ×3 = 反复那一样（挂件第 6 样）
           } else if (u.kind === "bar") {
             const bx = P(u.x + 0.7), bcls = u.auto ? "bar auto" : "bar", BT = tokAt(q, u.index);   // 人插的小节线挂它的 token（守卫 4）；自动的没有
-            const [bt, bb] = pmode[r] === "one" ? [MID_LINE + 2, MID_LINE - 2] : [TOP_LINE, BOTTOM_LINE];   // 一线谱：小节线上下各出一格
+            const [bt, bb] = tb ? [TOP_LINE, tabBottom(nS)] : pmode[r] === "one" ? [MID_LINE + 2, MID_LINE - 2] : [TOP_LINE, BOTTOM_LINE];   // 一线谱：小节线上下各出一格
             put(rr, { ...BT, t: "line", x1: bx, y1: yOf(rr, bt), x2: bx, y2: yOf(rr, bb), w: P(ENGRAVE.thinBar), cls: bcls });
             if (u.style === "double") put(rr, { ...BT, t: "line", x1: bx + P(0.45), y1: yOf(rr, bt), x2: bx + P(0.45), y2: yOf(rr, bb), w: P(ENGRAVE.thinBar), cls: bcls });   // 段落线 ‖
             if (u.style === "final") put(rr, { ...BT, t: "line", x1: bx + P(0.6), y1: yOf(rr, bt), x2: bx + P(0.6), y2: yOf(rr, bb), w: P(0.5), cls: bcls });   // 终止线：细 + 粗
             if (u.warn && k === 0) put(rr, { t: "rect", x: bx - P(0.3), y: yOf(rr, TOP_LINE) - P(1.6), w: P(0.6), h: P(0.6), cls: "warn ann" });
           } else if (u.kind === "key") {
-            if (pmode[r]) {   // 鼓谱没有调号（记号照留、能点）：淡的「1=D」提示（不印，同谱头；统筹裁定 5-3）
-              if (k === 0) keyLabel(rr, u.x + 0.2, look.inCActive ? u.real : u.fifths, true, u.index, u.minor, tokAt(q, u.index), true);
+            if (pmode[r] || tb) {   // 鼓谱 / 六线谱没有调号（记号照留、能点）：淡的「1=D」提示（不印，同谱头；统筹裁定 5-3）
+              if (k === 0) keyLabel(rr, u.x + 0.2, look.inCActive ? u.real : u.fifths, true, u.index, u.minor, tokAt(q, u.index), !tb);
               marks.push({ index: u.index, kind: "key", system: rr, x: P(u.x), ...staffHit(rr), w: P(Math.max(u.w, 1.6)) }); continue;
             }
             const cls = "keysig", KT = tokAt(q, u.index);
@@ -279,7 +307,7 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
             marks.push({ index: u.index, kind: "key", system: rr, x: P(u.x), ...staffHit(rr), w: P(Math.max(u.w, 1.6)) });
           } else {
             const cls = "timesig";
-            drawTime(rr, u.x + 0.6, u.beats, u.beatType, cls, tokAt(q, u.index));
+            drawTime(rr, u.x + 0.6, u.beats, u.beatType, cls, tokAt(q, u.index), tb ? tabMid(nS) : MID_LINE);
             marks.push({ index: u.index, kind: "time", system: rr, x: P(u.x), ...staffHit(rr), w: P(u.w) });
           }
         }
@@ -292,8 +320,9 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
       if (u.kind === "clef") {   // 行中间换谱号（v0.9.28）：小一号的谱号；正好在一行开头 = 行首的谱号已经是它，不重画
         if (q.staves === 2) continue;
         const first = !units.some((x) => x.system === u.system && x.index >= 0 && x.index < u.index && x.kind !== "ottava");
-        const base = baseClef(u.clef), cls = "clef cue";
-        if (!first) put(row, { ...tokAt(q, u.index), t: "glyph", x: P(u.x + 0.35), y: yOf(row, base === "F" ? 36 : 32), ch: CLEF_GLYPH[u.clef], cls, size: P(4 * CLEF_CUE) });   // 正好在一行开头的 = 行首谱号挂它的 token
+        const base = baseClef(u.clef), cls = tb || isTabClef(u.clef) ? "clef cue art-mute" : "clef cue";   // 六线谱的段里换谱号、纸中间换成六线谱：不起作用，画灰
+        if (isTabClef(u.clef)) put(row, { ...tokAt(q, u.index), t: "text", x: P(u.x + 0.35), y: yOf(row, restMid) + P(0.4), s: "TAB", cls, size: tx("ottava"), anchor: "start" });
+        else if (!first || tb) put(row, { ...tokAt(q, u.index), t: "glyph", x: P(u.x + 0.35), y: yOf(row, base === "F" ? 36 : 32), ch: CLEF_GLYPH[u.clef], cls, size: P(4 * CLEF_CUE) });   // 正好在一行开头的 = 行首谱号挂它的 token
         clefs.push({ kind: "mid", paper: paper.id, part: q.p.id, index: u.index, system: row, x: P(u.x), ...staffHit(row), w: P(Math.max(u.w, 1.6)) });
         continue;
       }
@@ -302,7 +331,7 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
     // 7¼. 八度线（v0.9.28）：8va / 15ma 在谱上面、8vb 在谱下面；一行里连着的同一种画成一段（开头的字 + 虚线 + 收尾的钩）；接着上一行的字加括号
     //   大谱表上手写的八度线现在不起作用（音不挪）：照样画出来，灰的、不印（ann），点开说明（统筹裁定 5-3；真做 = 愿望单 W-73）。8va / 15ma 在上谱上面、8vb 在下谱下面
     {
-      const OFF = q.staves === 2 ? " off ann" : "";
+      const OFF = q.staves === 2 || tb ? " off ann" : "";   // 六线谱上八度线也不起作用（品位照实际的音）
       const SIG: Record<number, string> = { 1: GLYPH.ottavaAlta, 2: GLYPH.quindicesimaAlta, [-1]: GLYPH.ottavaBassa };
       const SIG_W: Record<number, number> = { 1: 3.54, 2: 5.26, [-1]: 3.36 };
       for (let sy = 0; sy < nSys; sy++) {
@@ -342,7 +371,7 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
     }
     // 7. 符干、符杠、符尾（按拍分组：同一拍里连着的八分及更短的音符共用符杠）：几何 = src/render/stems.ts（刀 4a 抽出来的纯函数），这里只画
     //   打断符杠的只有小节线和中途的调号 / 拍号；光标、力度记号、渐强渐弱、句号、速度都不打断（2026-10-08 Opus 5.5，user「为什么…力度标识会破坏八分音符尾巴的连音？」）
-    const stemIn = stemInput(per[r]!, nhX);
+    const stemIn = stemInput(per[r]!, tb ? (c) => nhX(c) + nhW(c) / 2 : nhX);   // 六线谱：符干对着数字的正中
     const stems = layoutStems(stemIn.seq, stemIn.dir, { u: sp, y: (d, n) => yOf(RW(n.key), d) });
     const upOf = new Map<Chunk, boolean>();   // 符干朝上？（演奏法画在另一侧）
     const tipOf = new Map<Chunk, number>();
@@ -351,7 +380,9 @@ export function drawStaff(c: StaffDrawCtx, mine?: readonly number[]): { lyricPar
       for (const c of g.keys) {
         const st = stems.notes.get(c)!;
         upOf.set(c, st.up); tipOf.set(c, st.tip); stemXOf.set(c, st.x);
-        put(RW(c), { tok: tokOf(c), t: "line", x1: st.x, y1: st.y0, x2: st.x, y2: st.tip, w: P(ENGRAVE.stem), cls: clsOf(c) });
+        // 六线谱：符干从这一拍最下面那个数字的下沿起（数字在谱外面、比符干尖还低 = 不画）
+        const y0 = tb ? yOf(RW(c), Math.min(...(c.pitches.length ? c.pitches : [c.pitch!]).map((pp) => dIdx(pp, c.staff, c.index)))) + tx("tab-fret") * (c.base >= TPQ * 2 ? 0.66 : 0.52) : st.y0;
+        if (!tb || y0 < st.tip) put(RW(c), { tok: tokOf(c), t: "line", x1: st.x, y1: y0, x2: st.x, y2: st.tip, w: P(ENGRAVE.stem), cls: clsOf(c) });
         if (st.flag) put(RW(c), { tok: tokOf(c), t: "glyph", x: st.flag.x, y: st.flag.y, ch: (st.up ? [GLYPH.flag8thUp, GLYPH.flag16thUp, GLYPH.flag32ndUp] : [GLYPH.flag8thDown, GLYPH.flag16thDown, GLYPH.flag32ndDown])[st.flag.level - 1], cls: clsOf(c) });
       }
       for (const bm of g.beams) put(RW(g.keys[0]!), { t: "path", d: `M${bm.xL},${bm.yL}L${bm.xR},${bm.yR}L${bm.xR},${bm.yR + bm.th}L${bm.xL},${bm.yL + bm.th}Z`, cls: ["beam", bm.ghost ? "ghost" : ""].filter(Boolean).join(" ") });

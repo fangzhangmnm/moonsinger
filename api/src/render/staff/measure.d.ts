@@ -37,7 +37,26 @@ export interface StaffTrack {
     /** 声部 2（画在主人那一行、符干朝下）/ 这一行有声部 2（符干朝上）。 */
     v2: boolean;
     hasV2: boolean;
+    /** 六线谱 / 四线谱（v0.18.0）：这条轨画成品位数字。null = 照五线谱。 */
+    tab: TabTrack | null;
 }
+/** 六线谱 / 四线谱的一条轨：strings = 每根空弦的 MIDI（最上面那条线起）；at = token 下标 → 这个 token 的每个音（MIDI）→ 落在哪（pos = 谱上的位置、fret = 第几品；弹不了 = null，画在谱外面）。 */
+export interface TabTrack {
+    strings: readonly number[];
+    at: Map<number, Map<number, TabSpot>>;
+}
+export interface TabSpot {
+    pos: number;
+    fret: number | null;
+}
+/** 第 s 根弦（0 = 最上面那条线）在谱上的位置；最下面那条线、正中间。 */
+export declare const tabLine: (s: number) => number;
+export declare const tabBottom: (n: number) => number;
+export declare const tabMid: (n: number) => number;
+/** 同一时刻的几个音（MIDI）各落在哪：放得下的在自己那根弦上；弹不了的画在谱外面（比最高的还高 = 上面，别的 = 下面），一个一格往外排。 */
+export declare function tabSpots(midis: readonly number[], strings: readonly number[]): TabSpot[];
+/** 这个音在六线谱上落在哪（建轨时算好的；没有 = 现算单个音：鬼音符、没写音高的音）。 */
+export declare const tabAt: (t: TabTrack, p: Pitch, index: number) => TabSpot;
 /** 同一个实际音高在谱上要挪几级：谱号 + 八度线（index < 0 = 这张纸开头的谱号）。大谱表 = 上高音下低音。 */
 export declare const shAt: (q: StaffTrack, staff: Staff, index: number) => number;
 /** 这个音在鼓谱上的写法（哪一线 / 符头 / 符干）：整套鼓按写的音高（= GM 鼓键）查；固定敲一件的就是那一件。 */
@@ -59,6 +78,7 @@ export declare const clefW: (q: {
     fFam: boolean;
 }) => 2.684 | 2.736;
 /** 行首多宽（sp）：base = 框架给的（名字一栏的缩进 + 边距），后面是这条轨行首要画的：谱号 + 调号（key = 那里生效的调号）+ 第一行的拍号。加的先后照原来（浮点逐位相同）。 */
+/** 六线谱不画调号：行首不给它留地方。 */
 export declare const lineStartWidth: (q: StaffTrack, key: number, first: boolean, base: number) => number;
 /** 这个音的符头多宽（sp）：× 符头（台上那位固定敲一个键 / 气声）、鼓谱按仓鼠的表、其余按时值挑黑 / 全。画（draw.ts）和歌词的锚点（lyricAnchors）用同一个。 */
 export declare function noteheadW(q: StaffTrack, c: Chunk): number;

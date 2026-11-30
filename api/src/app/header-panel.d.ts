@@ -1,4 +1,4 @@
-import { type EditorState } from "../score/song.ts";
+import { type EditorState, type ClefName } from "../score/song.ts";
 import { type LookContext } from "../look/index.ts";
 /** 「6/8」→ 拍号；不像拍号 = null。 */
 export declare function parseTime(s: string): {
@@ -23,6 +23,7 @@ export interface HeaderPanelGlue {
     look(paperId: string, partId: string): {
         staves: 1 | 2;
         autoOtt: boolean;
+        clef: ClefName;
     } | undefined;
     /** 打开原来的速度框：那张纸那位歌手那条上第 index 个 token（速度记号）；fresh = 刚插进去的（速度框里不改就收起 = 撤掉）。 */
     openTempo(paperId: string, partId: string, index: number, fresh: boolean): void;

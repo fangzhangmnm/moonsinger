@@ -5679,6 +5679,12 @@ var S = {
   "\u9AD8\u97F3 15ma": { en: "Treble 15ma" },
   "\u4F4E\u97F3": { en: "Bass" },
   "\u4F4E\u97F3 8vb": { en: "Bass 8vb" },
+  "\u516D\u7EBF\u8C31": { en: "Tab (6 lines)" },
+  "\u56DB\u7EBF\u8C31": { en: "Tab (4 lines)" },
+  "\u516D\u7EBF\u8C31\uFF1A\u516D\u6761\u7EBF = \u5409\u4ED6\u7684\u516D\u6839\u5F26\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u5199\u6210\u7B2C\u51E0\u54C1": { en: "Tablature, 6 lines = the six guitar strings (standard tuning); notes are written as fret numbers" },
+  "\u56DB\u7EBF\u8C31\uFF1A\u56DB\u6761\u7EBF = \u8D1D\u65AF\u7684\u56DB\u6839\u5F26\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u5199\u6210\u7B2C\u51E0\u54C1": { en: "Tablature, 4 lines = the four bass strings (standard tuning); notes are written as fret numbers" },
+  "\u516D\u7EBF\u8C31 / \u56DB\u7EBF\u8C31\uFF1A\u97F3\u5199\u6210\u7B2C\u51E0\u54C1\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u9AD8\u4E0D\u53D8\uFF1B\u8FD9\u5957\u5B9A\u5F26\u5F39\u4E0D\u4E86\u7684\u97F3\u753B\u6210\u7070\u7684\u300C?\u300D\u3002\u8FD9\u4E00\u6BB5\u91CC\u7684\u8C03\u53F7\u3001\u6362\u8C31\u53F7\u3001\u516B\u5EA6\u7EBF\u4E0D\u8D77\u4F5C\u7528\uFF08\u753B\u7070\uFF09\u3002": { en: "Tablature: notes are written as fret numbers (standard tuning); pitches don't change. Notes this tuning can't play are drawn as a gray \u2018?\u2019. Key signatures, clef changes and octave lines in this section have no effect (drawn gray)." },
+  "\u8FD9\u4E00\u6BB5\u662F\u516D\u7EBF\u8C31 / \u56DB\u7EBF\u8C31\uFF1A\u4E2D\u9014\u6362\u8C31\u53F7\u4E0D\u8D77\u4F5C\u7528\uFF08\u753B\u7070\uFF09\u3002": { en: "This section is tablature: a clef change in the middle has no effect (drawn gray)." },
   "\u9AD8\u97F3\u8C31\u53F7": { en: "Treble clef" },
   "\u9AD8\u97F3\u8C31\u53F7\u4E0B\u9762\u6302 8\uFF1A\u8C31\u4E0A\u5199\u7684\u97F3\u5B9E\u9645\u4F4E\u4E00\u4E2A\u516B\u5EA6\u54CD\uFF08\u5409\u4ED6\u3001\u7537\u9AD8\u97F3\uFF09": { en: "Treble clef with 8 below: written notes sound an octave lower (guitar, tenor)" },
   "\u9AD8\u97F3\u8C31\u53F7\u4E0A\u9762\u6302 8\uFF1A\u5B9E\u9645\u9AD8\u4E00\u4E2A\u516B\u5EA6\uFF08\u77ED\u7B1B\uFF09": { en: "Treble clef with 8 above: sounds an octave higher (piccolo)" },
@@ -6486,7 +6492,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.17.61-2026-11-28";
+var APP_VERSION = "v0.18.0-2026-11-29";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -7054,7 +7060,9 @@ function swellOf(t10) {
 var DYNS = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"];
 var DEFAULT_DYN = "mf";
 var PEDAL_KINDS = ["sustain", "sostenuto", "soft"];
-var CLEFS = ["G", "G8vb", "G8va", "G15ma", "F", "F8vb"];
+var PITCH_CLEFS = ["G", "G8vb", "G8va", "G15ma", "F", "F8vb"];
+var CLEFS = [...PITCH_CLEFS, "TAB6", "TAB4"];
+var isTabClef = (c10) => c10 === "TAB6" || c10 === "TAB4";
 var SPLIT_MIDI = 60;
 var DEFAULT_KEY = 0;
 var DEFAULT_TIME = { beats: 4, beatType: 4 };
@@ -12377,6 +12385,8 @@ var TEXT_STYLES = {
   lyric: s("lyric", LYRIC_EM, "staff"),
   ottava: s("sans", 1.3, "staff"),
   "breath-label": s("sans", 1.15, "staff"),
+  /** 六线谱 / 四线谱上的品位数字（v0.18.0）：弦和弦隔 1.5 个线间距，字比它小一点。 */
+  "tab-fret": s("sans", 1.4, "staff", 600),
   "dyn-word": s("serif", 2, "staff", 400, true),
   "dyn-implied": s("sans", 1.3, "staff", 600, true),
   // 简谱数字行（谱面分家第四刀；字号在图元上、宽高查 render/jianpu/glyphs.ts，不现场量）：数字一律不分粗细（UX 稿第 5 节）；谱头「1=C 4/4」和中途换调的字
@@ -13535,6 +13545,9 @@ var jianpuRow = (k2, v) => ({ above: v.above * k2, rowH: v.rowH * k2, rowHNoLyri
 var JIANPU_ROW_PARAMS = { cozy: jianpuRow(JP_COZY, { above: 2.05, rowH: 13.2, rowHNoLyric: 11.4, graveUpper: 11.4, lyricBelow: 2.05, clear: 0.8, barNoPad: 1.5 }), compact: jianpuRow(JP_COMPACT, { above: 1.85, rowH: 11.9, rowHNoLyric: 10.3, graveUpper: 10.3, lyricBelow: 1.85, clear: 0.8, barNoPad: 1.5 }) };
 var ROW_PARAMS = {
   staff: { cozy: { above: 4.6, rowH: 13.4, rowHNoLyric: 11, graveUpper: 9.4, lyricBelow: 4.4, clear: 2.4, scale: 1, barNoPad: 0 }, compact: { above: 4, rowH: 12.2, rowHNoLyric: 9.6, graveUpper: 8.6, lyricBelow: 4, clear: 2.4, scale: 1, barNoPad: 0 } },
+  // 六线谱 / 四线谱（v0.18.0）：行身更高（数从行身算），别的照五线谱
+  tab6: { cozy: { above: 4.6, rowH: 13.4, rowHNoLyric: 11, graveUpper: 9.4, lyricBelow: 4.4, clear: 2.4, scale: 1, barNoPad: 0 }, compact: { above: 4, rowH: 12.2, rowHNoLyric: 9.6, graveUpper: 8.6, lyricBelow: 4, clear: 2.4, scale: 1, barNoPad: 0 } },
+  tab4: { cozy: { above: 4.6, rowH: 13.4, rowHNoLyric: 11, graveUpper: 9.4, lyricBelow: 4.4, clear: 2.4, scale: 1, barNoPad: 0 }, compact: { above: 4, rowH: 12.2, rowHNoLyric: 9.6, graveUpper: 8.6, lyricBelow: 4, clear: 2.4, scale: 1, barNoPad: 0 } },
   // 数字行（行身 = 小节线那一段，jianpu/glyphs.ts JP_BODY）：没有五条线，比五线谱的行矮；数字行不分大谱表（graveUpper 用不上，照没歌词的填）
   jianpu: JIANPU_ROW_PARAMS,
   jianpuX: JIANPU_ROW_PARAMS
@@ -13578,18 +13591,20 @@ function wrapTitle(s10, w2, max2) {
 }
 
 // src/score/clef.ts
-var CLEF_SHIFT = { G: 0, G8vb: 7, G8va: -7, G15ma: -14, F: 12, F8vb: 19 };
+var CLEF_SHIFT = { G: 0, G8vb: 7, G8va: -7, G15ma: -14, F: 12, F8vb: 19, TAB6: 0, TAB4: 0 };
 var isFClef = (c10) => c10 === "F" || c10 === "F8vb";
 var baseClef = (c10) => isFClef(c10) ? "F" : "G";
 var ottavaShift = (s10) => -7 * s10;
-var CLEF_LABEL = { G: _t("\u9AD8\u97F3"), G8vb: _t("\u9AD8\u97F3 8vb"), G8va: _t("\u9AD8\u97F3 8va"), G15ma: _t("\u9AD8\u97F3 15ma"), F: _t("\u4F4E\u97F3"), F8vb: _t("\u4F4E\u97F3 8vb") };
+var CLEF_LABEL = { G: _t("\u9AD8\u97F3"), G8vb: _t("\u9AD8\u97F3 8vb"), G8va: _t("\u9AD8\u97F3 8va"), G15ma: _t("\u9AD8\u97F3 15ma"), F: _t("\u4F4E\u97F3"), F8vb: _t("\u4F4E\u97F3 8vb"), TAB6: _t("\u516D\u7EBF\u8C31"), TAB4: _t("\u56DB\u7EBF\u8C31") };
 var CLEF_TITLE = {
   G: _t("\u9AD8\u97F3\u8C31\u53F7"),
   G8vb: _t("\u9AD8\u97F3\u8C31\u53F7\u4E0B\u9762\u6302 8\uFF1A\u8C31\u4E0A\u5199\u7684\u97F3\u5B9E\u9645\u4F4E\u4E00\u4E2A\u516B\u5EA6\u54CD\uFF08\u5409\u4ED6\u3001\u7537\u9AD8\u97F3\uFF09"),
   G8va: _t("\u9AD8\u97F3\u8C31\u53F7\u4E0A\u9762\u6302 8\uFF1A\u5B9E\u9645\u9AD8\u4E00\u4E2A\u516B\u5EA6\uFF08\u77ED\u7B1B\uFF09"),
   G15ma: _t("\u9AD8\u97F3\u8C31\u53F7\u4E0A\u9762\u6302 15\uFF1A\u5B9E\u9645\u9AD8\u4E24\u4E2A\u516B\u5EA6\uFF08\u949F\u7434\u3001\u94C3\uFF09"),
   F: _t("\u4F4E\u97F3\u8C31\u53F7"),
-  F8vb: _t("\u4F4E\u97F3\u8C31\u53F7\u4E0B\u9762\u6302 8\uFF1A\u5B9E\u9645\u4F4E\u4E00\u4E2A\u516B\u5EA6\uFF08\u4F4E\u97F3\u63D0\u7434\u3001\u8D1D\u65AF\uFF09")
+  F8vb: _t("\u4F4E\u97F3\u8C31\u53F7\u4E0B\u9762\u6302 8\uFF1A\u5B9E\u9645\u4F4E\u4E00\u4E2A\u516B\u5EA6\uFF08\u4F4E\u97F3\u63D0\u7434\u3001\u8D1D\u65AF\uFF09"),
+  TAB6: _t("\u516D\u7EBF\u8C31\uFF1A\u516D\u6761\u7EBF = \u5409\u4ED6\u7684\u516D\u6839\u5F26\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u5199\u6210\u7B2C\u51E0\u54C1"),
+  TAB4: _t("\u56DB\u7EBF\u8C31\uFF1A\u56DB\u6761\u7EBF = \u8D1D\u65AF\u7684\u56DB\u6839\u5F26\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u5199\u6210\u7B2C\u51E0\u54C1")
 };
 var OTTAVA_LABEL = { 1: "8va", 2: "15ma", [-1]: "8vb", 0: _t("\u7ED3\u675F\u516B\u5EA6\u7EBF") };
 var BOTTOM = 30;
@@ -13599,21 +13614,21 @@ var ledgerCost = (pos) => {
   const l10 = ledgerLines(pos);
   return l10 * (l10 + 1) / 2;
 };
-var BIAS = { G: 0, F: 0.1, G8vb: 1, G8va: 1, G15ma: 1.5, F8vb: 1.5 };
+var BIAS = { G: 0, F: 0.1, G8vb: 1, G8va: 1, G15ma: 1.5, F8vb: 1.5, TAB6: 0, TAB4: 0 };
 function autoClef(positions, prev = null) {
   if (!positions.length) return prev ?? "G";
   return pickClef((c10) => positions.reduce((a10, x2) => a10 + ledgerCost(x2 + CLEF_SHIFT[c10]) + BIAS[c10], 0), positions.length, prev);
 }
 function pickClef(cost, n10, prev) {
   let best = "G", bc = Infinity;
-  for (const c10 of CLEFS) {
+  for (const c10 of PITCH_CLEFS) {
     const v = cost(c10);
     if (v < bc - 1e-9) {
       bc = v;
       best = c10;
     }
   }
-  if (prev && cost(prev) <= bc + Math.max(1, 0.1 * n10)) return prev;
+  if (prev && !isTabClef(prev) && cost(prev) <= bc + Math.max(1, 0.1 * n10)) return prev;
   return best;
 }
 var RUN_COST = 3;
@@ -13663,8 +13678,9 @@ function displayStates(tokens, start) {
   const clef = new Array(tokens.length), ott = new Array(tokens.length);
   let c10 = start, o10 = 0;
   tokens.forEach((t10, i10) => {
-    if (t10.kind === "clef") c10 = t10.clef;
-    else if (t10.kind === "ottava") o10 = t10.shift;
+    if (t10.kind === "clef") {
+      if (!isTabClef(t10.clef)) c10 = t10.clef;
+    } else if (t10.kind === "ottava") o10 = t10.shift;
     clef[i10] = c10;
     ott[i10] = o10;
   });
@@ -13762,7 +13778,7 @@ function autoGrand(tokens, single, autoOtt, prevGrand) {
   });
   return (one - two) / n10 > (prevGrand ? GRAND_KEEP : GRAND_GAIN);
 }
-function resolveSongLooks(song, trackLook, noAutoGrand) {
+function resolveSongLooks(song, trackLook, noAutoGrand, fretted) {
   const out = /* @__PURE__ */ new Map(), last2 = /* @__PURE__ */ new Map(), lastGrand = /* @__PURE__ */ new Map();
   const shared = new Set(song.parts.flatMap((p2) => p2.host ? [p2.id, p2.host] : []));
   for (const paper of song.papers) {
@@ -13772,12 +13788,77 @@ function resolveSongLooks(song, trackLook, noAutoGrand) {
       const toks = paper.tracks[part2.id];
       if (!toks) continue;
       const look = trackLook(paper.id, part2.id), autoOtt = look.autoOttava;
-      const hc = headClefOf(toks), c10 = hc ?? startClef(toks, void 0, last2.get(part2.id) ?? null, autoOtt), ds = displayStates(toks, c10);
+      const hc = headClefOf(toks);
+      const tab = isTabClef(hc) ? hc : !hc && !look.grand && !shared.has(part2.id) ? fretted?.get(part2.id) ?? null : null;
+      if (tab) {
+        m2.set(part2.id, { staves: 1, clef: tab, first: tab, autoOtt: false, grand: null });
+        lastGrand.set(part2.id, false);
+        continue;
+      }
+      const c10 = hc ?? startClef(toks, void 0, last2.get(part2.id) ?? null, autoOtt), ds = displayStates(toks, c10);
       const grand = look.grand ? "explicit" : !shared.has(part2.id) && !noAutoGrand?.has(part2.id) && autoGrand(toks, c10, autoOtt, lastGrand.get(part2.id) ?? false) ? "auto" : null;
       const fi = toks.findIndex((t10) => t10.kind === "note"), first = hc ?? (fi >= 0 ? ds.clef[fi] ?? c10 : c10);
       m2.set(part2.id, { staves: grand ? 2 : 1, clef: c10, first, autoOtt, grand });
-      last2.set(part2.id, ds.clef.length ? ds.clef[ds.clef.length - 1] : c10);
+      {
+        const end = ds.clef.length ? ds.clef[ds.clef.length - 1] : c10;
+        if (!isTabClef(end)) last2.set(part2.id, end);
+      }
       lastGrand.set(part2.id, !!grand);
+    }
+  }
+  return out;
+}
+
+// src/score/tab.ts
+var TAB_STRINGS = { TAB6: [64, 59, 55, 50, 45, 40], TAB4: [43, 38, 33, 28] };
+var MAX_FRET = 24;
+function fretsFor(midis, strings) {
+  const order = midis.map((m2, i10) => ({ m: m2, i: i10 })).sort((a10, b3) => b3.m - a10.m);
+  const n10 = order.length, S3 = strings.length, out = new Array(n10).fill(null);
+  const fretAt = (m2, s10) => {
+    const f2 = m2 - strings[s10];
+    return f2 >= 0 && f2 <= MAX_FRET ? f2 : null;
+  };
+  let best = null, bestCost = Infinity;
+  const pick3 = [];
+  const walk = (k2, from) => {
+    if (k2 === n10) {
+      const fs = pick3.map((s10, j2) => order[j2].m - strings[s10]), held = fs.filter((f2) => f2 > 0);
+      const span2 = held.length ? Math.max(...held) - Math.min(...held) : 0, cost = span2 * 1e3 + fs.reduce((a10, f2) => a10 + f2, 0);
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = pick3.slice();
+      }
+      return;
+    }
+    for (let s10 = from; s10 <= S3 - (n10 - k2); s10++) {
+      if (fretAt(order[k2].m, s10) === null) continue;
+      pick3.push(s10);
+      walk(k2 + 1, s10 + 1);
+      pick3.pop();
+    }
+  };
+  if (n10 <= S3) walk(0, 0);
+  if (best) {
+    best.forEach((s10, j2) => {
+      out[order[j2].i] = { string: s10, fret: order[j2].m - strings[s10] };
+    });
+    return out;
+  }
+  const used = /* @__PURE__ */ new Set();
+  for (const { m: m2, i: i10 } of order) {
+    let bs = -1, bf = Infinity;
+    for (let s10 = 0; s10 < S3; s10++) {
+      if (used.has(s10)) continue;
+      const f2 = fretAt(m2, s10);
+      if (f2 !== null && f2 < bf) {
+        bf = f2;
+        bs = s10;
+      }
+    }
+    if (bs >= 0) {
+      used.add(bs);
+      out[i10] = { string: bs, fret: bf };
     }
   }
   return out;
@@ -14138,6 +14219,7 @@ var PIN_WORD = { w: { cresc: 4.7, dim: 3.5 } };
 var DASH = { len: 0.6, gap: 1 };
 var RAMP_DASH = { len: 1.2, gapK: 0.5, min: 2 };
 var PEDAL = { scale: 0.8, gap: 1, textGap: 0.3, hook: 1.1, notch: 0.45, hookIn: 0.3 };
+var TAB_STEP = 3;
 var CLEF_CUE = 0.72;
 var CLEF_CUE_W = 2.74 * CLEF_CUE + 0.9;
 var KEY_LABEL_W = 3.5;
@@ -14146,7 +14228,7 @@ var KEY_SIG = { acc: 1.05, natural: 0.8, after: 1 };
 var LINE_START = { beforeClef: 0.6, afterClef: 1, afterKey: 0.8, afterTime: 1.2, noTime: 0.4 };
 
 // src/render/staff/units.ts
-var CLEF_GLYPH = { G: GLYPH.gClef, G8vb: GLYPH.gClef8vb, G8va: GLYPH.gClef8va, G15ma: GLYPH.gClef15ma, F: GLYPH.fClef, F8vb: GLYPH.fClef8vb };
+var CLEF_GLYPH = { G: GLYPH.gClef, G8vb: GLYPH.gClef8vb, G8va: GLYPH.gClef8va, G15ma: GLYPH.gClef15ma, F: GLYPH.fClef, F8vb: GLYPH.fClef8vb, TAB6: "", TAB4: "" };
 var keyWidth = (fifths, prev) => (fifths === 0 ? Math.abs(prev) * KEY_SIG.natural : Math.abs(fifths) * KEY_SIG.acc) + KEY_SIG.after;
 var timeWidth = (beats, beatType) => Math.max([...String(beats)].length, [...String(beatType)].length) * W.timeSigDigit;
 var STAFF_WIDTHS = {
@@ -14164,6 +14246,210 @@ var STAFF_WIDTHS = {
   inhale: STAFF_UNIT.inhale
   // 呼吸逗号画在这个音后面：留一点地方；出声的换气：逗号后面的字也留地方
 };
+
+// src/render/stems.ts
+var TOP_LINE = 38;
+var MID_LINE = 34;
+var yLocal = (d3) => (TOP_LINE - d3) * 0.5;
+var flagLevel = (base2) => base2 >= TPQ ? 0 : Math.round(Math.log2(TPQ / base2));
+var LOCAL = { u: 1, y: (d3) => yLocal(d3) };
+function layoutStems(seq, dir, f2 = LOCAL) {
+  const groups = [];
+  let group3 = [], groupBeat = -1, groupSys = -1;
+  const endGroup = () => {
+    if (group3.length) groups.push(group3);
+    group3 = [];
+    groupBeat = -1;
+  };
+  for (const u2 of seq) {
+    if (!u2 || u2.base >= WHOLE) {
+      endGroup();
+      continue;
+    }
+    if (u2.base > TPQ / 2) {
+      endGroup();
+      groups.push([u2]);
+      continue;
+    }
+    if (group3.length && (u2.beat !== groupBeat || u2.system !== groupSys || u2.staff !== group3[0].staff)) endGroup();
+    group3.push(u2);
+    groupBeat = u2.beat;
+    groupSys = u2.system;
+  }
+  endGroup();
+  const U2 = (v) => v * f2.u;
+  const notes = /* @__PURE__ */ new Map(), out = [];
+  for (const g3 of groups) {
+    const up = dir === "down" ? false : dir === "up" ? true : dir === "kit" ? g3.some((s10) => !!s10.handUp) : g3.reduce((a10, s10) => a10 + (s10.dHi + s10.dLo) / 2, 0) / g3.length < MID_LINE;
+    const sx2 = (s10) => up ? s10.x + U2(STEM_UP_SE[0] - ENGRAVE.stem / 2) : s10.x + U2(STEM_DOWN_NW[0] + ENGRAVE.stem / 2);
+    const y2 = (s10) => f2.y(s10.dHi, s10), yLow = (s10) => f2.y(s10.dLo, s10);
+    const sy0 = (s10) => up ? yLow(s10) - U2(STEM_UP_SE[1]) : y2(s10) - U2(STEM_DOWN_NW[1]);
+    const beams = [];
+    out.push({ keys: g3.map((s10) => s10.key), beams });
+    if (g3.length === 1) {
+      const s10 = g3[0], mid = f2.y(MID_LINE, s10);
+      let tip = up ? y2(s10) - U2(3.5) : yLow(s10) + U2(3.5);
+      if (up && s10.dHi < 27) tip = Math.min(tip, mid);
+      if (!up && s10.dLo > 41) tip = Math.max(tip, mid);
+      const lv2 = flagLevel(s10.base);
+      notes.set(s10.key, { up, x: sx2(s10), y0: sy0(s10), tip, top: up ? tip : y2(s10), beamed: false, flag: lv2 > 0 ? { x: sx2(s10) - U2(ENGRAVE.stem / 2), y: up ? tip + U2(FLAG_ANCHOR_UP[lv2]) : tip + U2(FLAG_ANCHOR_DOWN[lv2]), level: lv2 } : null });
+      continue;
+    }
+    const xa = sx2(g3[0]), xb = sx2(g3[g3.length - 1]);
+    const k2 = Math.max(-0.2, Math.min(0.2, (y2(g3[g3.length - 1]) - y2(g3[0])) / (xb - xa) * 0.5));
+    const at3 = (xx, yy0) => yy0 + k2 * (xx - xa);
+    const yb0 = up ? Math.min(...g3.map((s10) => y2(s10) - U2(3.5) - k2 * (sx2(s10) - xa))) : Math.max(...g3.map((s10) => yLow(s10) + U2(3.5) - k2 * (sx2(s10) - xa)));
+    for (const s10 of g3) notes.set(s10.key, { up, x: sx2(s10), y0: sy0(s10), tip: at3(sx2(s10), yb0), top: up ? Math.min(at3(sx2(s10), yb0) - U2(ENGRAVE.beam), y2(s10)) : y2(s10), beamed: true, flag: null });
+    const step = U2(ENGRAVE.beam + ENGRAVE.beamGap) * (up ? 1 : -1), th2 = U2(ENGRAVE.beam) * (up ? 1 : -1), ghost = g3.every((s10) => s10.ghost);
+    const beam = (xL, xR, lvl) => {
+      const of2 = step * lvl;
+      beams.push({ xL: xL - U2(ENGRAVE.stem / 2), yL: at3(xL, yb0) + of2, xR: xR + U2(ENGRAVE.stem / 2), yR: at3(xR, yb0) + of2, th: th2, ghost });
+    };
+    beam(xa, xb, 0);
+    const maxLv = Math.max(...g3.map((s10) => flagLevel(s10.base)));
+    for (let lvl = 2; lvl <= maxLv; lvl++) {
+      let runStart = -1;
+      for (let n10 = 0; n10 <= g3.length; n10++) {
+        const has2 = n10 < g3.length && flagLevel(g3[n10].base) >= lvl;
+        if (has2 && runStart < 0) runStart = n10;
+        if (!has2 && runStart >= 0) {
+          const L2 = runStart, R2 = n10 - 1;
+          if (L2 === R2) {
+            const stub = U2(1.1), toRight = L2 < g3.length - 1;
+            beam(toRight ? sx2(g3[L2]) : sx2(g3[L2]) - stub, toRight ? sx2(g3[L2]) + stub : sx2(g3[L2]), lvl - 1);
+          } else beam(sx2(g3[L2]), sx2(g3[R2]), lvl - 1);
+          runStart = -1;
+        }
+      }
+    }
+  }
+  return { notes, groups: out };
+}
+
+// src/render/staff/glyphs.ts
+var TOP_LINE2 = 38;
+var MID_LINE2 = 34;
+var BOTTOM_LINE = 30;
+var glyphOf = (id2) => {
+  const d3 = SIGNS[id2].draw.staff;
+  if (d3.kind !== "glyph") throw new Error(`signs: ${id2} has no staff glyph`);
+  return { above: d3.above, below: d3.below ?? d3.above, w: d3.w ?? 0, h: d3.h ?? 0 };
+};
+var ART_GLYPH = Object.fromEntries(["stress", "unstress", "accent", "marcato", "staccato", "tenuto"].map((a10) => [a10, glyphOf(`art:${a10}`)]));
+var GLYPH_BREATH = glyphOf("art:breath").above;
+var DYN_GLYPH2 = Object.fromEntries(DYNS.map((d3) => [d3, glyphOf(`dyn:${d3}`).above]));
+var SHARP_POS = [38, 35, 39, 36, 33, 37, 34];
+var FLAT_POS = [34, 37, 33, 36, 32, 35, 31];
+var GLYPH_TUPLET = (n10) => [...String(n10)].map((d3) => String.fromCodePoint(59520 + Number(d3))).join("");
+
+// src/render/staff/measure.ts
+var tabLine = (s10) => TOP_LINE2 - s10 * TAB_STEP;
+var tabBottom = (n10) => tabLine(n10 - 1);
+var tabMid = (n10) => (TOP_LINE2 + tabBottom(n10)) / 2;
+function tabSpots(midis, strings) {
+  const fr = fretsFor(midis, strings), top = strings[0];
+  let up = 0, down = 0;
+  return fr.map((f2, k2) => f2 ? { pos: tabLine(f2.string), fret: f2.fret } : midis[k2] > top ? { pos: TOP_LINE2 + TAB_STEP * ++up, fret: null } : { pos: tabBottom(strings.length) - TAB_STEP * ++down, fret: null });
+}
+var tabAt = (t10, p2, index) => t10.at.get(index)?.get(midiOf(p2)) ?? tabSpots([midiOf(p2)], t10.strings)[0];
+var shAt = (q2, staff, index) => {
+  return q2.staves === 2 ? staff === 2 ? 12 : 0 : CLEF_SHIFT[(index >= 0 ? q2.ds.clef[index] : void 0) ?? q2.start] + ottavaShift(index >= 0 ? q2.ds.ott[index] ?? 0 : 0);
+};
+var percAt = (q2, p2) => {
+  const pk = q2.p.perc;
+  return !pk ? null : pk.kind === "kit" ? percOf(128, 0, midiOf(p2)) : pk.info;
+};
+var posD = (q2, p2, staff, index) => {
+  const m2 = q2.pmode;
+  if (q2.tab) return tabAt(q2.tab, p2, index).pos;
+  if (m2 && q2.p.perc) {
+    const pi = percAt(q2, p2);
+    return m2 === "one" ? MID_LINE2 - (pi && pi.staff === 1 ? pi.line : 0) : TOP_LINE2 - (pi ? pi.line : 4);
+  }
+  return diatonicIndex(p2) + shAt(q2, staff, index);
+};
+var stemInput = (q2, xOf) => {
+  const pm = q2.pmode, percHere = !!pm && !!q2.p.perc, seq = [];
+  for (const u2 of q2.units) {
+    if (u2.kind === "bar" || u2.kind === "key" || u2.kind === "time") {
+      seq.push(null);
+      continue;
+    }
+    if (u2.kind !== "chunk") continue;
+    if (!u2.note || u2.base >= WHOLE) {
+      seq.push(null);
+      continue;
+    }
+    const ps = u2.pitches.length ? u2.pitches : [u2.pitch], ds = q2.tab ? ps.map(() => tabBottom(q2.tab.strings.length) - 1) : ps.map((pp) => posD(q2, pp, u2.staff, u2.index));
+    seq.push({
+      key: u2,
+      x: xOf(u2),
+      dHi: ds[0],
+      dLo: ds[ds.length - 1],
+      base: u2.base,
+      beat: Math.floor(u2.inBar / u2.beat),
+      system: u2.system,
+      staff: u2.staff,
+      ghost: u2.ghost,
+      ...percHere && pm !== "one" && ps.some((p2) => percAt(q2, p2)?.stem !== "down") ? { handUp: true } : {}
+    });
+  }
+  return { seq, dir: q2.tab ? "down" : q2.v2 ? "down" : q2.hasV2 ? "up" : percHere ? pm === "one" ? "up" : "kit" : "auto" };
+};
+var restW = (base2) => base2 >= WHOLE ? W.restWhole : base2 >= TPQ * 2 ? W.restHalf : base2 >= TPQ ? W.restQuarter : base2 >= TPQ / 2 ? W.rest8th : base2 >= TPQ / 4 ? W.rest16th : W.rest32nd;
+var COLUMN_KIND = { bar: "bar", nav: "nav", clef: "clef", key: "key", time: "time", tempo: "tempo", groove: "groove", dyn: "dyn", ottava: "ottava", pedal: "pedal", hairpin: "hairpin", head: "tail", chunk: "note" };
+function measureTrack(q2) {
+  const flagRight = /* @__PURE__ */ new Map();
+  {
+    const si2 = stemInput(q2, () => 0.35);
+    for (const [c10, st2] of layoutStems(si2.seq, si2.dir).notes) if (st2.flag) flagRight.set(c10, st2.flag.x + FLAG_W[st2.up ? "up" : "down"][st2.flag.level - 1]);
+  }
+  const inkL = /* @__PURE__ */ new Map();
+  const lane = (staff) => (staff - 1) * 2;
+  const spItems = (u2) => {
+    const out = [], row2 = lane(u2.staff);
+    if (!u2.note) {
+      if (u2.pad || q2.v2 || u2.mrest) return out;
+      out.push({ row: row2, left: -0.35, right: 0.35 + (u2.dotted ? 1.5 + 0.45 : restW(u2.base)), dur: u2.ticks });
+      return out;
+    }
+    const nhw = u2.base >= WHOLE ? W.noteheadWhole : W.noteheadBlack, perc = !!q2.pmode && !!q2.p.perc;
+    const ds = (u2.pitches.length ? u2.pitches : u2.pitch ? [u2.pitch] : []).map((pp) => posD(q2, pp, u2.staff, u2.index));
+    const second = ds.some((d3, k2) => k2 > 0 && Math.abs(ds[k2 - 1] - d3) === 1);
+    let right = 0.35 + nhw * (second ? 1.95 : 1), left = -0.35;
+    if (u2.dotted) right = Math.max(right, 0.35 + nhw + 0.3 + 0.45);
+    const fr = flagRight.get(u2);
+    if (fr !== void 0) right = Math.max(right, fr);
+    const nAcc = perc || q2.tab ? [] : u2.accs.map((a10, k2) => a10 === null ? -1 : k2).filter((k2) => k2 >= 0);
+    if (nAcc.length) left = 1.1 + (nAcc.some((k2, i10) => i10 > 0 && Math.abs(ds[nAcc[i10 - 1]] - ds[k2]) < 3) ? 1.1 : 0);
+    const ghost = u2.art.includes("ghost");
+    if (ghost) {
+      left = nAcc.length ? left + 0.6 : Math.max(left, 0.15);
+      right += 0.45;
+    }
+    if (u2.art.includes("arpeggio")) left = Math.max(left, (nAcc.length ? 1.3 : 0) + 0.83);
+    if (u2.breath) right = Math.max(right, 0.35 + nhw + 0.55 + 0.85);
+    if (u2.breath && u2.inhale) right = Math.max(right, 0.35 + nhw + 1.35 + (u2.inhale === "big" ? 2.3 : 1.15));
+    inkL.set(u2, Math.max(0, left));
+    out.push({ row: row2, left, right, dur: u2.ticks });
+    if (u2.lyW !== void 0 && !q2.v2) out.push({ row: lane(q2.staves) + 1, left: u2.lyW / 2 - 0.94, right: 0.94 + u2.lyW / 2 + 0.4 + (u2.hyph ? 0.7 : 0) });
+    return out;
+  };
+  const entries2 = q2.units.map((u2) => ({ tick: u2.tick, slot: u2.kind === "nav" ? u2.slot : SLOT[COLUMN_KIND[u2.kind]], w: u2.w, ...u2.kind === "bar" ? { bar: true } : {}, ...u2.kind === "chunk" ? { chunk: { items: spItems(u2), span: u2.ticks } } : {}, ref: u2 }));
+  return { entries: entries2, inkL };
+}
+var clefW = (q2) => q2.fFam ? W.fClef : W.gClef;
+var lineStartWidth = (q2, key, first, base2) => base2 + LINE_START.beforeClef + clefW(q2) + LINE_START.afterClef + (q2.tab ? 0 : Math.abs(key) * KEY_SIG.acc) + (key && !q2.tab ? LINE_START.afterKey : 0) + (first ? timeWidth(q2.head.time.beats, q2.head.time.beatType) + LINE_START.afterTime : LINE_START.noTime);
+function noteheadW(q2, c10) {
+  const percHere = !!q2.pmode && !!q2.p.perc, k2 = c10.base >= WHOLE ? 2 : c10.base >= TPQ * 2 ? 1 : 0;
+  if (!!q2.p.xHead && !percHere || !!c10.whisper) return k2 === 2 ? W.noteheadXWhole : k2 === 1 ? W.noteheadXHalf : W.noteheadXBlack;
+  if (percHere && c10.pitch) {
+    const pi = percAt(q2, c10.pitch), hd = (pi?.head === "custom" && pi.smufl ? PERC_SMUFL[pi.smufl] : void 0) ?? PERC_HEAD[pi?.head ?? "normal"] ?? PERC_HEAD.normal;
+    return hd.w[k2];
+  }
+  return k2 === 2 ? W.noteheadWhole : W.noteheadBlack;
+}
+var lyricAnchors = (q2) => q2.units.filter((u2) => u2.kind === "chunk" && !!u2.lyric && u2.lyric !== MELISMA_MARK).map((u2) => ({ index: u2.index, system: u2.system, cx: u2.x + NOTEHEAD_X + noteheadW(q2, u2) / 2, lyric: u2.lyric, hyph: u2.hyph }));
 
 // src/render/staff/rows.ts
 function staffRows(paper, visible, fold, lookAt) {
@@ -14263,10 +14549,20 @@ function staffTracks(rows, c10) {
       }
     }
     const start = staves === 2 ? "G" : vrt ? rows.startFor.get(p2.id) ?? startClef(tokens, void 0, null, true) : clefStart(p2.id) ?? "G";
-    const ds0 = displayStates(tokens, start), ao2 = staves === 2 || p2.perc || rows.shareWith.has(p2.id) || !vrt && lookAt(paper.id, p2.id)?.autoOtt === false ? null : autoOttava(tokens, ds0);
+    let tab = null;
+    if (staves === 1 && !vrt && !p2.perc && isTabClef(start) && !rows.shareWith.has(p2.id) && !rows.voice2Of.has(p2.id)) {
+      const strings = TAB_STRINGS[start], at3 = /* @__PURE__ */ new Map();
+      tokens.forEach((t10, i10) => {
+        if (t10.kind !== "note" || !t10.pitch) return;
+        const ms = allPitches(t10).map((pp) => midiOf(pp)), sp2 = tabSpots(ms, strings);
+        at3.set(i10, new Map(ms.map((m2, k2) => [m2, sp2[k2]])));
+      });
+      tab = { strings, at: at3 };
+    }
+    const ds0 = displayStates(tokens, start), ao2 = tab || staves === 2 || p2.perc || rows.shareWith.has(p2.id) || !vrt && lookAt(paper.id, p2.id)?.autoOtt === false ? null : autoOttava(tokens, ds0);
     const ds = ao2 ? { clef: ds0.clef, ott: ao2.ott, auto: ao2.auto, runs: ao2.runs } : { ...ds0, auto: null, runs: [] };
     const fFam = staves === 2 || isFClef(start) || tokens.some((t10) => t10.kind === "clef" && isFClef(t10.clef));
-    return { p: p2, tokens, realLen: real.length, realTicks: c10.lens[pi], focused, staves, start, ds, fFam, vrt, ...u2, pmode: !p2.perc ? null : p2.perc.kind === "kit" ? "five" : "one", v2: false, hasV2: rows.voice2Of.has(p2.id) };
+    return { p: p2, tokens, realLen: real.length, realTicks: c10.lens[pi], focused, staves, start, ds, fFam, vrt, ...u2, pmode: !p2.perc ? null : p2.perc.kind === "kit" ? "five" : "one", tab, v2: false, hasV2: rows.voice2Of.has(p2.id) };
   });
   const rowHost = per.map((q2) => {
     const h2 = rows.shareWith.get(q2.p.id);
@@ -14277,200 +14573,6 @@ function staffTracks(rows, c10) {
   });
   return { per, rowHost, shortBars };
 }
-
-// src/render/stems.ts
-var TOP_LINE = 38;
-var MID_LINE = 34;
-var yLocal = (d3) => (TOP_LINE - d3) * 0.5;
-var flagLevel = (base2) => base2 >= TPQ ? 0 : Math.round(Math.log2(TPQ / base2));
-var LOCAL = { u: 1, y: (d3) => yLocal(d3) };
-function layoutStems(seq, dir, f2 = LOCAL) {
-  const groups = [];
-  let group3 = [], groupBeat = -1, groupSys = -1;
-  const endGroup = () => {
-    if (group3.length) groups.push(group3);
-    group3 = [];
-    groupBeat = -1;
-  };
-  for (const u2 of seq) {
-    if (!u2 || u2.base >= WHOLE) {
-      endGroup();
-      continue;
-    }
-    if (u2.base > TPQ / 2) {
-      endGroup();
-      groups.push([u2]);
-      continue;
-    }
-    if (group3.length && (u2.beat !== groupBeat || u2.system !== groupSys || u2.staff !== group3[0].staff)) endGroup();
-    group3.push(u2);
-    groupBeat = u2.beat;
-    groupSys = u2.system;
-  }
-  endGroup();
-  const U2 = (v) => v * f2.u;
-  const notes = /* @__PURE__ */ new Map(), out = [];
-  for (const g3 of groups) {
-    const up = dir === "down" ? false : dir === "up" ? true : dir === "kit" ? g3.some((s10) => !!s10.handUp) : g3.reduce((a10, s10) => a10 + (s10.dHi + s10.dLo) / 2, 0) / g3.length < MID_LINE;
-    const sx2 = (s10) => up ? s10.x + U2(STEM_UP_SE[0] - ENGRAVE.stem / 2) : s10.x + U2(STEM_DOWN_NW[0] + ENGRAVE.stem / 2);
-    const y2 = (s10) => f2.y(s10.dHi, s10), yLow = (s10) => f2.y(s10.dLo, s10);
-    const sy0 = (s10) => up ? yLow(s10) - U2(STEM_UP_SE[1]) : y2(s10) - U2(STEM_DOWN_NW[1]);
-    const beams = [];
-    out.push({ keys: g3.map((s10) => s10.key), beams });
-    if (g3.length === 1) {
-      const s10 = g3[0], mid = f2.y(MID_LINE, s10);
-      let tip = up ? y2(s10) - U2(3.5) : yLow(s10) + U2(3.5);
-      if (up && s10.dHi < 27) tip = Math.min(tip, mid);
-      if (!up && s10.dLo > 41) tip = Math.max(tip, mid);
-      const lv2 = flagLevel(s10.base);
-      notes.set(s10.key, { up, x: sx2(s10), y0: sy0(s10), tip, top: up ? tip : y2(s10), beamed: false, flag: lv2 > 0 ? { x: sx2(s10) - U2(ENGRAVE.stem / 2), y: up ? tip + U2(FLAG_ANCHOR_UP[lv2]) : tip + U2(FLAG_ANCHOR_DOWN[lv2]), level: lv2 } : null });
-      continue;
-    }
-    const xa = sx2(g3[0]), xb = sx2(g3[g3.length - 1]);
-    const k2 = Math.max(-0.2, Math.min(0.2, (y2(g3[g3.length - 1]) - y2(g3[0])) / (xb - xa) * 0.5));
-    const at3 = (xx, yy0) => yy0 + k2 * (xx - xa);
-    const yb0 = up ? Math.min(...g3.map((s10) => y2(s10) - U2(3.5) - k2 * (sx2(s10) - xa))) : Math.max(...g3.map((s10) => yLow(s10) + U2(3.5) - k2 * (sx2(s10) - xa)));
-    for (const s10 of g3) notes.set(s10.key, { up, x: sx2(s10), y0: sy0(s10), tip: at3(sx2(s10), yb0), top: up ? Math.min(at3(sx2(s10), yb0) - U2(ENGRAVE.beam), y2(s10)) : y2(s10), beamed: true, flag: null });
-    const step = U2(ENGRAVE.beam + ENGRAVE.beamGap) * (up ? 1 : -1), th2 = U2(ENGRAVE.beam) * (up ? 1 : -1), ghost = g3.every((s10) => s10.ghost);
-    const beam = (xL, xR, lvl) => {
-      const of2 = step * lvl;
-      beams.push({ xL: xL - U2(ENGRAVE.stem / 2), yL: at3(xL, yb0) + of2, xR: xR + U2(ENGRAVE.stem / 2), yR: at3(xR, yb0) + of2, th: th2, ghost });
-    };
-    beam(xa, xb, 0);
-    const maxLv = Math.max(...g3.map((s10) => flagLevel(s10.base)));
-    for (let lvl = 2; lvl <= maxLv; lvl++) {
-      let runStart = -1;
-      for (let n10 = 0; n10 <= g3.length; n10++) {
-        const has2 = n10 < g3.length && flagLevel(g3[n10].base) >= lvl;
-        if (has2 && runStart < 0) runStart = n10;
-        if (!has2 && runStart >= 0) {
-          const L2 = runStart, R2 = n10 - 1;
-          if (L2 === R2) {
-            const stub = U2(1.1), toRight = L2 < g3.length - 1;
-            beam(toRight ? sx2(g3[L2]) : sx2(g3[L2]) - stub, toRight ? sx2(g3[L2]) + stub : sx2(g3[L2]), lvl - 1);
-          } else beam(sx2(g3[L2]), sx2(g3[R2]), lvl - 1);
-          runStart = -1;
-        }
-      }
-    }
-  }
-  return { notes, groups: out };
-}
-
-// src/render/staff/glyphs.ts
-var TOP_LINE2 = 38;
-var MID_LINE2 = 34;
-var BOTTOM_LINE = 30;
-var glyphOf = (id2) => {
-  const d3 = SIGNS[id2].draw.staff;
-  if (d3.kind !== "glyph") throw new Error(`signs: ${id2} has no staff glyph`);
-  return { above: d3.above, below: d3.below ?? d3.above, w: d3.w ?? 0, h: d3.h ?? 0 };
-};
-var ART_GLYPH = Object.fromEntries(["stress", "unstress", "accent", "marcato", "staccato", "tenuto"].map((a10) => [a10, glyphOf(`art:${a10}`)]));
-var GLYPH_BREATH = glyphOf("art:breath").above;
-var DYN_GLYPH2 = Object.fromEntries(DYNS.map((d3) => [d3, glyphOf(`dyn:${d3}`).above]));
-var SHARP_POS = [38, 35, 39, 36, 33, 37, 34];
-var FLAT_POS = [34, 37, 33, 36, 32, 35, 31];
-var GLYPH_TUPLET = (n10) => [...String(n10)].map((d3) => String.fromCodePoint(59520 + Number(d3))).join("");
-
-// src/render/staff/measure.ts
-var shAt = (q2, staff, index) => {
-  return q2.staves === 2 ? staff === 2 ? 12 : 0 : CLEF_SHIFT[(index >= 0 ? q2.ds.clef[index] : void 0) ?? q2.start] + ottavaShift(index >= 0 ? q2.ds.ott[index] ?? 0 : 0);
-};
-var percAt = (q2, p2) => {
-  const pk = q2.p.perc;
-  return !pk ? null : pk.kind === "kit" ? percOf(128, 0, midiOf(p2)) : pk.info;
-};
-var posD = (q2, p2, staff, index) => {
-  const m2 = q2.pmode;
-  if (m2 && q2.p.perc) {
-    const pi = percAt(q2, p2);
-    return m2 === "one" ? MID_LINE2 - (pi && pi.staff === 1 ? pi.line : 0) : TOP_LINE2 - (pi ? pi.line : 4);
-  }
-  return diatonicIndex(p2) + shAt(q2, staff, index);
-};
-var stemInput = (q2, xOf) => {
-  const pm = q2.pmode, percHere = !!pm && !!q2.p.perc, seq = [];
-  for (const u2 of q2.units) {
-    if (u2.kind === "bar" || u2.kind === "key" || u2.kind === "time") {
-      seq.push(null);
-      continue;
-    }
-    if (u2.kind !== "chunk") continue;
-    if (!u2.note || u2.base >= WHOLE) {
-      seq.push(null);
-      continue;
-    }
-    const ps = u2.pitches.length ? u2.pitches : [u2.pitch], ds = ps.map((pp) => posD(q2, pp, u2.staff, u2.index));
-    seq.push({
-      key: u2,
-      x: xOf(u2),
-      dHi: ds[0],
-      dLo: ds[ds.length - 1],
-      base: u2.base,
-      beat: Math.floor(u2.inBar / u2.beat),
-      system: u2.system,
-      staff: u2.staff,
-      ghost: u2.ghost,
-      ...percHere && pm !== "one" && ps.some((p2) => percAt(q2, p2)?.stem !== "down") ? { handUp: true } : {}
-    });
-  }
-  return { seq, dir: q2.v2 ? "down" : q2.hasV2 ? "up" : percHere ? pm === "one" ? "up" : "kit" : "auto" };
-};
-var restW = (base2) => base2 >= WHOLE ? W.restWhole : base2 >= TPQ * 2 ? W.restHalf : base2 >= TPQ ? W.restQuarter : base2 >= TPQ / 2 ? W.rest8th : base2 >= TPQ / 4 ? W.rest16th : W.rest32nd;
-var COLUMN_KIND = { bar: "bar", nav: "nav", clef: "clef", key: "key", time: "time", tempo: "tempo", groove: "groove", dyn: "dyn", ottava: "ottava", pedal: "pedal", hairpin: "hairpin", head: "tail", chunk: "note" };
-function measureTrack(q2) {
-  const flagRight = /* @__PURE__ */ new Map();
-  {
-    const si2 = stemInput(q2, () => 0.35);
-    for (const [c10, st2] of layoutStems(si2.seq, si2.dir).notes) if (st2.flag) flagRight.set(c10, st2.flag.x + FLAG_W[st2.up ? "up" : "down"][st2.flag.level - 1]);
-  }
-  const inkL = /* @__PURE__ */ new Map();
-  const lane = (staff) => (staff - 1) * 2;
-  const spItems = (u2) => {
-    const out = [], row2 = lane(u2.staff);
-    if (!u2.note) {
-      if (u2.pad || q2.v2 || u2.mrest) return out;
-      out.push({ row: row2, left: -0.35, right: 0.35 + (u2.dotted ? 1.5 + 0.45 : restW(u2.base)), dur: u2.ticks });
-      return out;
-    }
-    const nhw = u2.base >= WHOLE ? W.noteheadWhole : W.noteheadBlack, perc = !!q2.pmode && !!q2.p.perc;
-    const ds = (u2.pitches.length ? u2.pitches : u2.pitch ? [u2.pitch] : []).map((pp) => posD(q2, pp, u2.staff, u2.index));
-    const second = ds.some((d3, k2) => k2 > 0 && Math.abs(ds[k2 - 1] - d3) === 1);
-    let right = 0.35 + nhw * (second ? 1.95 : 1), left = -0.35;
-    if (u2.dotted) right = Math.max(right, 0.35 + nhw + 0.3 + 0.45);
-    const fr = flagRight.get(u2);
-    if (fr !== void 0) right = Math.max(right, fr);
-    const nAcc = perc ? [] : u2.accs.map((a10, k2) => a10 === null ? -1 : k2).filter((k2) => k2 >= 0);
-    if (nAcc.length) left = 1.1 + (nAcc.some((k2, i10) => i10 > 0 && Math.abs(ds[nAcc[i10 - 1]] - ds[k2]) < 3) ? 1.1 : 0);
-    const ghost = u2.art.includes("ghost");
-    if (ghost) {
-      left = nAcc.length ? left + 0.6 : Math.max(left, 0.15);
-      right += 0.45;
-    }
-    if (u2.art.includes("arpeggio")) left = Math.max(left, (nAcc.length ? 1.3 : 0) + 0.83);
-    if (u2.breath) right = Math.max(right, 0.35 + nhw + 0.55 + 0.85);
-    if (u2.breath && u2.inhale) right = Math.max(right, 0.35 + nhw + 1.35 + (u2.inhale === "big" ? 2.3 : 1.15));
-    inkL.set(u2, Math.max(0, left));
-    out.push({ row: row2, left, right, dur: u2.ticks });
-    if (u2.lyW !== void 0 && !q2.v2) out.push({ row: lane(q2.staves) + 1, left: u2.lyW / 2 - 0.94, right: 0.94 + u2.lyW / 2 + 0.4 + (u2.hyph ? 0.7 : 0) });
-    return out;
-  };
-  const entries2 = q2.units.map((u2) => ({ tick: u2.tick, slot: u2.kind === "nav" ? u2.slot : SLOT[COLUMN_KIND[u2.kind]], w: u2.w, ...u2.kind === "bar" ? { bar: true } : {}, ...u2.kind === "chunk" ? { chunk: { items: spItems(u2), span: u2.ticks } } : {}, ref: u2 }));
-  return { entries: entries2, inkL };
-}
-var clefW = (q2) => q2.fFam ? W.fClef : W.gClef;
-var lineStartWidth = (q2, key, first, base2) => base2 + LINE_START.beforeClef + clefW(q2) + LINE_START.afterClef + Math.abs(key) * KEY_SIG.acc + (key ? LINE_START.afterKey : 0) + (first ? timeWidth(q2.head.time.beats, q2.head.time.beatType) + LINE_START.afterTime : LINE_START.noTime);
-function noteheadW(q2, c10) {
-  const percHere = !!q2.pmode && !!q2.p.perc, k2 = c10.base >= WHOLE ? 2 : c10.base >= TPQ * 2 ? 1 : 0;
-  if (!!q2.p.xHead && !percHere || !!c10.whisper) return k2 === 2 ? W.noteheadXWhole : k2 === 1 ? W.noteheadXHalf : W.noteheadXBlack;
-  if (percHere && c10.pitch) {
-    const pi = percAt(q2, c10.pitch), hd = (pi?.head === "custom" && pi.smufl ? PERC_SMUFL[pi.smufl] : void 0) ?? PERC_HEAD[pi?.head ?? "normal"] ?? PERC_HEAD.normal;
-    return hd.w[k2];
-  }
-  return k2 === 2 ? W.noteheadWhole : W.noteheadBlack;
-}
-var lyricAnchors = (q2) => q2.units.filter((u2) => u2.kind === "chunk" && !!u2.lyric && u2.lyric !== MELISMA_MARK).map((u2) => ({ index: u2.index, system: u2.system, cx: u2.x + NOTEHEAD_X + noteheadW(q2, u2) / 2, lyric: u2.lyric, hyph: u2.hyph }));
 
 // src/singer/packs.gen.ts
 var SINGER = { "voice": "voice-tsukuyomi-chan-zhen-dur-6lang-fp16-20261007", "runtime": "runtime-onnxruntime-web-1.30.0-20261001", "lang": { "ja": "lang-ja-pyopenjtalk-plus-0.4.1.post9-20261001", "zh": "lang-zh-pinyin-20261001", "en": "lang-en-cmudict-20261001" } };
@@ -15381,6 +15483,17 @@ var pitchAxis = {
   stepsOfDrag: (dy, half2) => Math.round(-dy / half2)
 };
 var bandTop = (row2, half2) => yAt(row2.staffTop, 44, half2);
+var tabGeometry = (strings) => {
+  const n10 = strings.length, bot = tabBottom(n10), mid = (TOP_LINE2 + bot) / 2;
+  return {
+    anchors: (staffTop, half2) => ({ top: yAt(staffTop, TOP_LINE2, half2), mid: yAt(staffTop, mid, half2), bottom: yAt(staffTop, bot, half2) }),
+    caretSpan: (row2, half2) => ({ y1: yAt(row2.staffTop, TOP_LINE2 + 4, half2), y2: yAt(row2.staffTop, bot - 4, half2) }),
+    ghost: (row2, x2, notes, half2) => {
+      const sp2 = 2 * half2, fs = 1.5 * sp2, spots = tabSpots(notes.map((g3) => midiOf(g3.p)), strings);
+      return spots.map((s10) => `<text x="${x2 + 0.6 * sp2}" y="${yAt(row2.staffTop, s10.pos, half2) + fs * 0.36}" font-size="${fs}" font-weight="600" text-anchor="middle">${s10.fret === null ? "?" : s10.fret}</text>`).join("");
+    }
+  };
+};
 
 // src/render/staff/draw.ts
 function drawStaff(c10, mine) {
@@ -15405,12 +15518,24 @@ function drawStaff(c10, mine) {
     const id2 = i10 !== void 0 && i10 >= 0 ? q2.tokens[i10]?.id : void 0;
     return id2 !== void 0 ? { tok: id2 } : {};
   };
-  const staffHit = (r10) => ({ y: yOf(r10, TOP_LINE2) - P2(1.2), h: yOf(r10, BOTTOM_LINE) - yOf(r10, TOP_LINE2) + P2(2.4) });
-  const drawTime = (r10, x0, beats, beatType, cls, T3 = {}) => {
+  const bottomD = (r10) => {
+    const k2 = rows[r10]?.kind;
+    return k2 === "tab6" ? tabBottom(6) : k2 === "tab4" ? tabBottom(4) : BOTTOM_LINE;
+  };
+  const staffHit = (r10) => ({ y: yOf(r10, TOP_LINE2) - P2(1.2), h: yOf(r10, bottomD(r10)) - yOf(r10, TOP_LINE2) + P2(2.4) });
+  const dotPath2 = (cx2, cy2, r10) => {
+    const k2 = r10 * 0.5523;
+    return `M${cx2 - r10},${cy2}C${cx2 - r10},${cy2 - k2} ${cx2 - k2},${cy2 - r10} ${cx2},${cy2 - r10}C${cx2 + k2},${cy2 - r10} ${cx2 + r10},${cy2 - k2} ${cx2 + r10},${cy2}C${cx2 + r10},${cy2 + k2} ${cx2 + k2},${cy2 + r10} ${cx2},${cy2 + r10}C${cx2 - k2},${cy2 + r10} ${cx2 - r10},${cy2 + k2} ${cx2 - r10},${cy2}Z`;
+  };
+  const ringPath = (cx2, cy2, rx2, ry2) => {
+    const kx = rx2 * 0.5523, ky = ry2 * 0.5523;
+    return `M${cx2 - rx2},${cy2}C${cx2 - rx2},${cy2 - ky} ${cx2 - kx},${cy2 - ry2} ${cx2},${cy2 - ry2}C${cx2 + kx},${cy2 - ry2} ${cx2 + rx2},${cy2 - ky} ${cx2 + rx2},${cy2}C${cx2 + rx2},${cy2 + ky} ${cx2 + kx},${cy2 + ry2} ${cx2},${cy2 + ry2}C${cx2 - kx},${cy2 + ry2} ${cx2 - rx2},${cy2 + ky} ${cx2 - rx2},${cy2}Z`;
+  };
+  const drawTime = (r10, x0, beats, beatType, cls, T3 = {}, mid = MID_LINE2) => {
     const num2 = timeSigDigits(beats), den = timeSigDigits(beatType);
     const wn = [...num2].length * W.timeSigDigit, wd = [...den].length * W.timeSigDigit, cw2 = Math.max(wn, wd);
-    put2(r10, { ...T3, t: "glyph", x: P2(x0 + (cw2 - wn) / 2), y: yOf(r10, 36), ch: num2, cls });
-    put2(r10, { ...T3, t: "glyph", x: P2(x0 + (cw2 - wd) / 2), y: yOf(r10, 32), ch: den, cls });
+    put2(r10, { ...T3, t: "glyph", x: P2(x0 + (cw2 - wn) / 2), y: yOf(r10, mid + 2), ch: num2, cls });
+    put2(r10, { ...T3, t: "glyph", x: P2(x0 + (cw2 - wd) / 2), y: yOf(r10, mid - 2), ch: den, cls });
     return cw2;
   };
   const keyLabel2 = (r10, x0, f2, hint2, index, minor = false, T3 = {}, perc = false) => {
@@ -15480,26 +15605,30 @@ function drawStaff(c10, mine) {
         const row2 = rowOf(s10, r10, k2), clef = q2.staves === 2 ? k2 ? "F" : "G" : clefAtSys(q2, s10), base2 = baseClef(clef);
         if (rows[row2]) rows[row2].x1 = P2(staffEnd[s10]);
         const pm = pmode[r10];
-        for (let L2 = 0; L2 < 5; L2++) {
-          if (pm === "one" && L2 !== 2) continue;
-          const y2 = yOf(row2, BOTTOM_LINE + 2 * L2);
+        const tb2 = q2.tab, nS2 = tb2 ? tb2.strings.length : 0;
+        for (let L2 = 0; L2 < (tb2 ? nS2 : 5); L2++) {
+          if (!tb2 && pm === "one" && L2 !== 2) continue;
+          const y2 = yOf(row2, tb2 ? tabLine(L2) : BOTTOM_LINE + 2 * L2);
           put2(row2, { t: "line", x1: P2(MARGIN + ind), y1: y2, x2: P2(staffEnd[s10]), y2, w: P2(ENGRAVE.staffLine), cls: "staff" });
         }
         let hx = MARGIN + ind + 0.6;
         if (pm) put2(row2, { t: "glyph", x: P2(hx), y: yOf(row2, MID_LINE2), ch: PERC_CLEF, cls: "clef perc-clef" });
-        else put2(row2, { ...tokAt(q2, clefSrcAtSys(q2, s10)), t: "glyph", x: P2(hx), y: yOf(row2, base2 === "F" ? 36 : 32), ch: CLEF_GLYPH[clef], cls: "clef" });
+        else if (tb2) {
+          const bodyH = (TOP_LINE2 - tabBottom(nS2)) / 2, fs = P2(bodyH / 3 * 0.92);
+          ["T", "A", "B"].forEach((ch2, i10) => put2(row2, { ...tokAt(q2, clefSrcAtSys(q2, s10)), t: "text", x: P2(hx + clefW(q2) / 2), y: yOf(row2, TOP_LINE2) + P2(bodyH * (i10 + 0.5) / 3) + fs * 0.36, s: ch2, cls: "clef tab-clef", size: fs, anchor: "middle" }));
+        } else put2(row2, { ...tokAt(q2, clefSrcAtSys(q2, s10)), t: "glyph", x: P2(hx), y: yOf(row2, base2 === "F" ? 36 : 32), ch: CLEF_GLYPH[clef], cls: "clef" });
         if (!pm && !q2.vrt) clefs.push({ kind: "start", paper: paper.id, part: q2.p.id, index: clefSrcAtSys(q2, s10), system: row2, x: P2(hx - 0.3), ...staffHit(row2), w: P2(clefW(q2) + 0.6) });
         hx += clefW(q2) + 1;
         const keyX0 = hx;
-        const fk = pm ? 0 : f2;
+        const fk = pm || tb2 ? 0 : f2;
         drawKeySig(row2, hx, fk, "keysig", base2, tokAt(q2, srcAtSys(q2, s10, "key")));
         hx += Math.abs(fk) * 1.05;
         if (s10 === 0) {
           if (q2.head.idx.key !== void 0) marks.push({ index: q2.head.idx.key, kind: "key", system: row2, x: P2(keyX0 - 0.3), ...staffHit(row2), w: P2(Math.max(1.2, hx - keyX0 + 0.3)) });
-          const lab = k2 === 0 && q2.head.idx.key !== void 0 ? look.inCActive ? q2.head.real : pm ? f2 : fk === 0 || q2.head.minor ? fk : null : null;
-          if (lab !== null) keyLabel2(row2, keyX0 - 0.1, lab, !!pm || !look.inCActive, q2.head.idx.key, q2.head.minor, tokAt(q2, q2.head.idx.key), !!pm);
+          const lab = k2 === 0 && q2.head.idx.key !== void 0 ? look.inCActive ? q2.head.real : pm || tb2 ? f2 : fk === 0 || q2.head.minor ? fk : null : null;
+          if (lab !== null) keyLabel2(row2, keyX0 - 0.1, lab, !!pm || !!tb2 || !look.inCActive, q2.head.idx.key, q2.head.minor, tokAt(q2, q2.head.idx.key), !!pm);
           if (fk) hx += 0.8;
-          const cw2 = drawTime(row2, hx, q2.head.time.beats, q2.head.time.beatType, "timesig", tokAt(q2, q2.head.idx.time));
+          const cw2 = drawTime(row2, hx, q2.head.time.beats, q2.head.time.beatType, "timesig", tokAt(q2, q2.head.idx.time), tb2 ? tabMid(nS2) : MID_LINE2);
           if (q2.head.idx.time !== void 0) marks.push({ index: q2.head.idx.time, kind: "time", system: row2, x: P2(hx - 0.3), ...staffHit(row2), w: P2(cw2 + 0.6) });
           if (k2 === 0 && q2.p.id === owner && q2.head.idx.tempo !== void 0) {
             const ti2 = q2.head.idx.tempo;
@@ -15522,6 +15651,8 @@ function drawStaff(c10, mine) {
     const nhX = (c11) => P2(c11.x + NOTEHEAD_X);
     const pm = pmode[r10], percHere = !!pm && !!q2.p.perc;
     const xHead = !!q2.p.xHead && !percHere;
+    const tb2 = q2.tab, nS2 = tb2 ? tb2.strings.length : 0;
+    const restMid = tb2 ? tabMid(nS2) : MID_LINE2, restHi = tb2 ? restMid + 2 : 36;
     const percHead = (c11, p2) => {
       const pi = percAt(q2, p2), hd = (pi?.head === "custom" && pi.smufl ? PERC_SMUFL[pi.smufl] : void 0) ?? PERC_HEAD[pi?.head ?? "normal"] ?? PERC_HEAD.normal, k2 = c11.base >= WHOLE ? 2 : c11.base >= TPQ * 2 ? 1 : 0;
       return { ch: hd.ch[k2], w: hd.w[k2] };
@@ -15556,30 +15687,30 @@ function drawStaff(c10, mine) {
               break;
             }
           }
-          const rx2 = P2((L2 + R2) / 2 - W.restWhole / 2), ry3 = pm !== "one" ? yOf(row2, 36) : yOf(row2, MID_LINE2);
+          const rx2 = P2((L2 + R2) / 2 - W.restWhole / 2), ry3 = pm !== "one" ? yOf(row2, restHi) : yOf(row2, MID_LINE2);
           put2(row2, { tok: tokOf(c11), t: "glyph", x: rx2, y: ry3, ch: GLYPH.restWhole, cls: cls ? `rest ${cls}` : "rest" });
-          if (c11.j === 0 && c11.index >= 0) rests.push({ index: c11.index, system: row2, x: rx2, y: yOf(row2, MID_LINE2), w: P2(1.2) });
+          if (c11.j === 0 && c11.index >= 0) rests.push({ index: c11.index, system: row2, x: rx2, y: yOf(row2, restMid), w: P2(1.2) });
           return;
         }
         const g3 = c11.base >= WHOLE ? GLYPH.restWhole : c11.base >= TPQ * 2 ? GLYPH.restHalf : c11.base >= TPQ ? GLYPH.restQuarter : c11.base >= TPQ / 2 ? GLYPH.rest8th : c11.base >= TPQ / 4 ? GLYPH.rest16th : GLYPH.rest32nd;
-        const ry2 = c11.base >= WHOLE && pm !== "one" ? yOf(row2, 36) : yOf(row2, MID_LINE2);
+        const ry2 = c11.base >= WHOLE && pm !== "one" ? yOf(row2, restHi) : yOf(row2, restMid);
         put2(row2, { tok: tokOf(c11), t: "glyph", x: P2(c11.x + 0.35), y: ry2, ch: g3, cls: cls ? `rest ${cls}` : "rest" });
-        if (c11.j === 0 && c11.index >= 0 && !c11.pad) rests.push({ index: c11.index, system: row2, x: P2(c11.x + 0.35), y: yOf(row2, MID_LINE2), w: P2(1.2) });
-        if (c11.dotted) put2(row2, { tok: tokOf(c11), t: "glyph", x: P2(c11.x + 0.35 + 1.5), y: yOf(row2, 35), ch: GLYPH.augmentationDot, cls });
+        if (c11.j === 0 && c11.index >= 0 && !c11.pad) rests.push({ index: c11.index, system: row2, x: P2(c11.x + 0.35), y: yOf(row2, restMid), w: P2(1.2) });
+        if (c11.dotted) put2(row2, { tok: tokOf(c11), t: "glyph", x: P2(c11.x + 0.35 + 1.5), y: yOf(row2, restMid + 1), ch: GLYPH.augmentationDot, cls });
         return;
       }
       const ds = (c11.pitches.length ? c11.pitches : [c11.pitch]).map((pp) => dIdx(pp, c11.staff, c11.index));
       const d3 = ds[0], y2 = yOf(row2, d3), x0 = nhX(c11);
       const headMute = (k2) => [k2 > 0 && !!q2.p.mono ? "chord-mute" : "", c11.whisper && whisperMute ? "art-mute" : ""].filter(Boolean);
       c11.accs.forEach((a10, k2) => {
-        if (a10 === null || percHere) return;
+        if (a10 === null || percHere || tb2) return;
         const ag2 = a10 === 1 ? GLYPH.accidentalSharp : a10 === -1 ? GLYPH.accidentalFlat : a10 === 2 ? GLYPH.accidentalDoubleSharp : a10 === -2 ? GLYPH.accidentalDoubleFlat : GLYPH.accidentalNatural;
         const near2 = c11.accs.slice(0, k2).some((b3, kk) => b3 !== null && Math.abs(ds[kk] - ds[k2]) < 3);
         const hm = headMute(k2), acls = hm.length ? [cls ?? "", ...hm].filter(Boolean).join(" ") : cls;
         put2(row2, { tok: tokOf(c11), t: "glyph", x: P2(c11.x - 1.1) - (near2 ? P2(1.1) : 0) - (c11.art.includes("ghost") ? P2(0.6) : 0), y: yOf(row2, ds[k2]), ch: ag2, cls: acls });
       });
       const ledgers = /* @__PURE__ */ new Set();
-      for (const dd of ds) {
+      if (!tb2) for (const dd of ds) {
         for (let L2 = 28; L2 >= dd; L2 -= 2) ledgers.add(L2);
         for (let L2 = 40; L2 <= dd; L2 += 2) ledgers.add(L2);
       }
@@ -15590,6 +15721,15 @@ function drawStaff(c10, mine) {
         const second = k2 > 0 && Math.abs(ds[k2 - 1] - dd) === 1 && !shifted;
         shifted = second;
         if (c11.j === 0 && k2 > 0) chordHeads.push({ ...tag2, index: c11.index, system: row2, x: second ? x0 + nhW(c11) * 0.95 : x0, y: yOf(row2, dd), w: nhW(c11) });
+        if (tb2) {
+          const spot = tabAt(tb2, (c11.pitches.length ? c11.pitches : [c11.pitch])[k2], c11.index), cont = c11.j > 0 || !!c11.tie;
+          const s02 = xOf(c11) ? "x" : spot.fret === null ? "?" : String(spot.fret), str2 = cont && s02 !== "?" ? `(${s02})` : s02;
+          const fs = tx2("tab-fret"), w2 = P2(mw("tab-fret", str2)), cx3 = x0 + nhW(c11) / 2, yy = yOf(row2, dd);
+          put2(row2, { t: "rect", x: cx3 - w2 / 2 - P2(0.1), y: yy - fs * 0.5, w: w2 + P2(0.2), h: fs, cls: "tab-bg" });
+          put2(row2, { tok: tokOf(c11), t: "text", x: cx3, y: yy + fs * 0.36, s: str2, cls: ["note", "tab-fret", cls ?? "", ...headMute(k2), spot.fret === null ? "art-mute" : ""].filter(Boolean).join(" "), size: fs, anchor: "middle" });
+          if (c11.base >= TPQ * 2) put2(row2, { tok: tokOf(c11), t: "path", d: ringPath(cx3, yy, Math.max(w2 / 2 + P2(0.28), P2(0.8)), fs * 0.64), cls: ["tab-ring", cls ?? ""].filter(Boolean).join(" ") });
+          return;
+        }
         const hch = percHere && !xOf(c11) ? percHead(c11, (c11.pitches.length ? c11.pitches : [c11.pitch])[k2]).ch : ng2;
         put2(row2, { tok: tokOf(c11), t: "glyph", x: second ? x0 + nhW(c11) * 0.95 : x0, y: yOf(row2, dd), ch: hch, cls: ["note", cls ?? "", ...headMute(k2)].filter(Boolean).join(" ") });
         if (c11.art.includes("ghost")) {
@@ -15598,7 +15738,7 @@ function drawStaff(c10, mine) {
           put2(row2, { tok: tokOf(c11), t: "glyph", x: hx + nhW(c11) + P2(0.25), y: yOf(row2, dd), ch: "\uE0F6", cls: pc2 });
         }
       });
-      if (c11.dotted) put2(row2, { tok: tokOf(c11), t: "glyph", x: x0 + nhW(c11) + P2(0.3), y: yOf(row2, d3 % 2 === 0 ? d3 + 1 : d3), ch: GLYPH.augmentationDot, cls });
+      if (c11.dotted) put2(row2, { tok: tokOf(c11), t: "glyph", x: x0 + nhW(c11) + P2(0.3), y: yOf(row2, tb2 ? d3 + 1 : d3 % 2 === 0 ? d3 + 1 : d3), ch: GLYPH.augmentationDot, cls });
       if (c11.j === 0) notes.push({ ...tag2, index: c11.index, system: row2, x: x0, y: y2, w: nhW(c11), d: diatonicIndex(c11.pitch) });
       if (c11.j === 0 && !c11.tie) spots.push({ index: c11.index, sys: c11.system, row: row2, cx0: x0 + nhW(c11) / 2, mx0: x0 - P2(0.6), mx1: x0 + nhW(c11) + P2(0.4), lyric: c11.lyric, tok: tokOf(c11), cls, mute: !!q2.p.lyricMute?.has(tokens[c11.index]?.id ?? -1), hyph: !!tokens[c11.index].hyph });
     };
@@ -15615,7 +15755,30 @@ function drawStaff(c10, mine) {
         for (let k2 = 0; k2 < q2.staves; k2++) {
           const rr2 = rowOf(u2.system, r10, k2), clef = clefOf(k2 + 1, u2.index), sh2 = clef === "F" ? 12 : 0;
           if (u2.kind === "bar") bars.push({ system: rr2, x: P2(u2.x + 0.7) });
-          if (u2.kind === "bar" && u2.repeat) {
+          if (u2.kind === "bar" && u2.repeat && tb2) {
+            const top = yOf(rr2, TOP_LINE2), bot = yOf(rr2, tabBottom(nS2)), md = tabMid(nS2), rc2 = "repeat-bar" + navMute(u2.index), RT = { tok: tokens[u2.index].id }, x0r = u2.x + 0.4;
+            const thick = (x2) => put2(rr2, { ...RT, t: "line", x1: P2(x2), y1: top, x2: P2(x2), y2: bot, w: P2(0.5), cls: rc2 }), thin = (x2) => put2(rr2, { ...RT, t: "line", x1: P2(x2), y1: top, x2: P2(x2), y2: bot, w: P2(ENGRAVE.thinBar), cls: rc2 });
+            const dots = (x2) => {
+              for (const dd of [md + 3, md - 3]) put2(rr2, { ...RT, t: "path", d: dotPath2(P2(x2), yOf(rr2, dd), P2(0.24)), cls: rc2 });
+            };
+            if (u2.repeat === "start") {
+              thick(x0r + 0.25);
+              thin(x0r + 0.85);
+              dots(x0r + 1.25);
+            } else if (u2.repeat === "end") {
+              dots(x0r + 0.22);
+              thin(x0r + 0.62);
+              thick(x0r + 1.22);
+            } else {
+              dots(x0r + 0.1);
+              thick(x0r + 0.6);
+              dots(x0r + 1.1);
+            }
+            if (u2.times && u2.times > 2 && k2 === 0) {
+              const times = u2.times, bx = P2(u2.x + 0.4 + (u2.repeat === "both" ? 1.2 : 1.47)), cl2 = "nav-mark" + navMute(u2.index);
+              attach2(rr2, "nav", () => placeAbove(rr2, 0.6, (y2) => prims.push({ t: "text", x: bx, y: y2, s: `\xD7${times}`, cls: cl2, size: tx2("nav-mark"), anchor: "end" })));
+            }
+          } else if (u2.kind === "bar" && u2.repeat) {
             put2(rr2, { t: "glyph", x: P2(u2.x + 0.4), y: yOf(rr2, BOTTOM_LINE), ch: u2.repeat === "start" ? "\uE040" : u2.repeat === "end" ? "\uE041" : "\uE042", cls: "repeat-bar" + navMute(u2.index), tok: tokens[u2.index].id });
             if (u2.times && u2.times > 2 && k2 === 0) {
               const times = u2.times, bx = P2(u2.x + 0.4 + (u2.repeat === "both" ? 1.2 : 1.47)), cl2 = "nav-mark" + navMute(u2.index);
@@ -15623,14 +15786,14 @@ function drawStaff(c10, mine) {
             }
           } else if (u2.kind === "bar") {
             const bx = P2(u2.x + 0.7), bcls = u2.auto ? "bar auto" : "bar", BT = tokAt(q2, u2.index);
-            const [bt, bb] = pmode[r10] === "one" ? [MID_LINE2 + 2, MID_LINE2 - 2] : [TOP_LINE2, BOTTOM_LINE];
+            const [bt, bb] = tb2 ? [TOP_LINE2, tabBottom(nS2)] : pmode[r10] === "one" ? [MID_LINE2 + 2, MID_LINE2 - 2] : [TOP_LINE2, BOTTOM_LINE];
             put2(rr2, { ...BT, t: "line", x1: bx, y1: yOf(rr2, bt), x2: bx, y2: yOf(rr2, bb), w: P2(ENGRAVE.thinBar), cls: bcls });
             if (u2.style === "double") put2(rr2, { ...BT, t: "line", x1: bx + P2(0.45), y1: yOf(rr2, bt), x2: bx + P2(0.45), y2: yOf(rr2, bb), w: P2(ENGRAVE.thinBar), cls: bcls });
             if (u2.style === "final") put2(rr2, { ...BT, t: "line", x1: bx + P2(0.6), y1: yOf(rr2, bt), x2: bx + P2(0.6), y2: yOf(rr2, bb), w: P2(0.5), cls: bcls });
             if (u2.warn && k2 === 0) put2(rr2, { t: "rect", x: bx - P2(0.3), y: yOf(rr2, TOP_LINE2) - P2(1.6), w: P2(0.6), h: P2(0.6), cls: "warn ann" });
           } else if (u2.kind === "key") {
-            if (pmode[r10]) {
-              if (k2 === 0) keyLabel2(rr2, u2.x + 0.2, look.inCActive ? u2.real : u2.fifths, true, u2.index, u2.minor, tokAt(q2, u2.index), true);
+            if (pmode[r10] || tb2) {
+              if (k2 === 0) keyLabel2(rr2, u2.x + 0.2, look.inCActive ? u2.real : u2.fifths, true, u2.index, u2.minor, tokAt(q2, u2.index), !tb2);
               marks.push({ index: u2.index, kind: "key", system: rr2, x: P2(u2.x), ...staffHit(rr2), w: P2(Math.max(u2.w, 1.6)) });
               continue;
             }
@@ -15647,7 +15810,7 @@ function drawStaff(c10, mine) {
             marks.push({ index: u2.index, kind: "key", system: rr2, x: P2(u2.x), ...staffHit(rr2), w: P2(Math.max(u2.w, 1.6)) });
           } else {
             const cls = "timesig";
-            drawTime(rr2, u2.x + 0.6, u2.beats, u2.beatType, cls, tokAt(q2, u2.index));
+            drawTime(rr2, u2.x + 0.6, u2.beats, u2.beatType, cls, tokAt(q2, u2.index), tb2 ? tabMid(nS2) : MID_LINE2);
             marks.push({ index: u2.index, kind: "time", system: rr2, x: P2(u2.x), ...staffHit(rr2), w: P2(u2.w) });
           }
         }
@@ -15666,15 +15829,16 @@ function drawStaff(c10, mine) {
       if (u2.kind === "clef") {
         if (q2.staves === 2) continue;
         const first = !units.some((x2) => x2.system === u2.system && x2.index >= 0 && x2.index < u2.index && x2.kind !== "ottava");
-        const base2 = baseClef(u2.clef), cls = "clef cue";
-        if (!first) put2(row2, { ...tokAt(q2, u2.index), t: "glyph", x: P2(u2.x + 0.35), y: yOf(row2, base2 === "F" ? 36 : 32), ch: CLEF_GLYPH[u2.clef], cls, size: P2(4 * CLEF_CUE) });
+        const base2 = baseClef(u2.clef), cls = tb2 || isTabClef(u2.clef) ? "clef cue art-mute" : "clef cue";
+        if (isTabClef(u2.clef)) put2(row2, { ...tokAt(q2, u2.index), t: "text", x: P2(u2.x + 0.35), y: yOf(row2, restMid) + P2(0.4), s: "TAB", cls, size: tx2("ottava"), anchor: "start" });
+        else if (!first || tb2) put2(row2, { ...tokAt(q2, u2.index), t: "glyph", x: P2(u2.x + 0.35), y: yOf(row2, base2 === "F" ? 36 : 32), ch: CLEF_GLYPH[u2.clef], cls, size: P2(4 * CLEF_CUE) });
         clefs.push({ kind: "mid", paper: paper.id, part: q2.p.id, index: u2.index, system: row2, x: P2(u2.x), ...staffHit(row2), w: P2(Math.max(u2.w, 1.6)) });
         continue;
       }
       drawChunk(u2);
     }
     {
-      const OFF = q2.staves === 2 ? " off ann" : "";
+      const OFF = q2.staves === 2 || tb2 ? " off ann" : "";
       const SIG2 = { 1: GLYPH.ottavaAlta, 2: GLYPH.quindicesimaAlta, [-1]: GLYPH.ottavaBassa };
       const SIG_W = { 1: 3.54, 2: 5.26, [-1]: 3.36 };
       for (let sy2 = 0; sy2 < nSys; sy2++) {
@@ -15733,7 +15897,7 @@ function drawStaff(c10, mine) {
         }
       }
     }
-    const stemIn = stemInput(per[r10], nhX);
+    const stemIn = stemInput(per[r10], tb2 ? (c11) => nhX(c11) + nhW(c11) / 2 : nhX);
     const stems = layoutStems(stemIn.seq, stemIn.dir, { u: sp2, y: (d3, n10) => yOf(RW(n10.key), d3) });
     const upOf = /* @__PURE__ */ new Map();
     const tipOf = /* @__PURE__ */ new Map();
@@ -15744,7 +15908,8 @@ function drawStaff(c10, mine) {
         upOf.set(c11, st2.up);
         tipOf.set(c11, st2.tip);
         stemXOf.set(c11, st2.x);
-        put2(RW(c11), { tok: tokOf(c11), t: "line", x1: st2.x, y1: st2.y0, x2: st2.x, y2: st2.tip, w: P2(ENGRAVE.stem), cls: clsOf(c11) });
+        const y0 = tb2 ? yOf(RW(c11), Math.min(...(c11.pitches.length ? c11.pitches : [c11.pitch]).map((pp) => dIdx(pp, c11.staff, c11.index)))) + tx2("tab-fret") * (c11.base >= TPQ * 2 ? 0.66 : 0.52) : st2.y0;
+        if (!tb2 || y0 < st2.tip) put2(RW(c11), { tok: tokOf(c11), t: "line", x1: st2.x, y1: y0, x2: st2.x, y2: st2.tip, w: P2(ENGRAVE.stem), cls: clsOf(c11) });
         if (st2.flag) put2(RW(c11), { tok: tokOf(c11), t: "glyph", x: st2.flag.x, y: st2.flag.y, ch: (st2.up ? [GLYPH.flag8thUp, GLYPH.flag16thUp, GLYPH.flag32ndUp] : [GLYPH.flag8thDown, GLYPH.flag16thDown, GLYPH.flag32ndDown])[st2.flag.level - 1], cls: clsOf(c11) });
       }
       for (const bm of g3.beams) put2(RW(g3.keys[0]), { t: "path", d: `M${bm.xL},${bm.yL}L${bm.xR},${bm.yR}L${bm.xR},${bm.yR + bm.th}L${bm.xL},${bm.yL + bm.th}Z`, cls: ["beam", bm.ghost ? "ghost" : ""].filter(Boolean).join(" ") });
@@ -15953,8 +16118,8 @@ function drawStaff(c10, mine) {
 }
 
 // src/render/staff/index.ts
-function staffLooks(song, noAutoGrand) {
-  const looks = resolveSongLooks(song, trackLookOf(song), noAutoGrand);
+function staffLooks(song, noAutoGrand, fretted) {
+  const looks = resolveSongLooks(song, trackLookOf(song), noAutoGrand, fretted);
   return (paperId, partId) => looks.get(paperId)?.get(partId);
 }
 
@@ -16886,8 +17051,13 @@ function jianpuXGhost(row2, x2, notes, half2) {
 var jianpuAnchors = (origin, half2) => ({ top: origin + JP_BODY.top * 2 * half2, mid: origin + (JP_BODY.top + JP_BODY.bottom) / 2 * 2 * half2, bottom: origin + JP_BODY.bottom * 2 * half2 });
 
 // src/render/notations.ts
+var tab6Geo = tabGeometry(TAB_STRINGS.TAB6);
+var tab4Geo = tabGeometry(TAB_STRINGS.TAB4);
 var DRAWERS = {
   staff: { kind: "staff", measure: measureTrack, lineStart: lineStartWidth, lyricAnchors, draw: (c10, mine) => drawStaff(c10, mine), lanes: STAFF_LANES, anchors },
+  // 六线谱 / 四线谱：量、画都是五线谱那一套（轨上带着 tab 的那一路），只有行身不一样高
+  tab6: { kind: "tab6", measure: measureTrack, lineStart: lineStartWidth, lyricAnchors, draw: (c10, mine) => drawStaff(c10, mine), lanes: STAFF_LANES, anchors: tab6Geo.anchors, oneRow: true },
+  tab4: { kind: "tab4", measure: measureTrack, lineStart: lineStartWidth, lyricAnchors, draw: (c10, mine) => drawStaff(c10, mine), lanes: STAFF_LANES, anchors: tab4Geo.anchors, oneRow: true },
   // 数字行的行身 = 小节线那一段（jianpu/glyphs.ts JP_BODY；第四刀 4-5 起不再借五线谱的 0–4）
   jianpu: { kind: "jianpu", measure: (q2, k2, aux) => measureJianpu(q2, k2, "digits", aux), lineStart: jianpuLineStart, lyricAnchors: jianpuLyricAnchors, draw: (c10, mine) => drawJianpu(c10, mine), lanes: JIANPU_LANES, anchors: jianpuAnchors, oneRow: true },
   // 鼓的 X 行：和数字行同一套量和画（节奏的写法一样），音画成 X、不写升降号 / 八度点 / 琶音（jianpu/draw.ts 的 x 那一路）
@@ -16896,6 +17066,8 @@ var DRAWERS = {
 var GEOMETRY = {
   // 五线谱：光标处的鬼音符往右挪 0.35 个线间距（= 下一个音的符头在那儿；原来写在 score-view 里）
   staff: { caretSpan, bandTop, ghost: (row2, x2, notes, half2, atCaret) => staffGhost(row2, atCaret ? x2 + 0.7 * half2 : x2, notes, half2), pitchAxis },
+  tab6: { caretSpan: tab6Geo.caretSpan, bandTop, ghost: (row2, x2, notes, half2, atCaret) => tab6Geo.ghost(row2, atCaret ? x2 + 0.7 * half2 : x2, notes, half2) },
+  tab4: { caretSpan: tab4Geo.caretSpan, bandTop, ghost: (row2, x2, notes, half2, atCaret) => tab4Geo.ghost(row2, atCaret ? x2 + 0.7 * half2 : x2, notes, half2) },
   jianpu: { caretSpan: jianpuCaretSpan, bandTop: jianpuBandTop, ghost: (row2, x2, notes, half2) => jianpuGhost(row2, x2, notes, half2) },
   jianpuX: { caretSpan: jianpuCaretSpan, bandTop: jianpuBandTop, ghost: (row2, x2, notes, half2) => jianpuXGhost(row2, x2, notes, half2) }
 };
@@ -16903,7 +17075,7 @@ var jianpuCan = (q2) => !q2.vrt && !q2.v2 && !q2.hasV2;
 var unpitched = (q2) => !!(q2.pmode || q2.p.perc);
 var jianpuRowOf = (q2) => !jianpuCan(q2) ? "staff" : unpitched(q2) ? "jianpuX" : "jianpu";
 var NOTATIONS2 = {
-  staff: { id: "staff", home: "staff", build: { looks: staffLooks, rows: staffRows, tracks: staffTracks }, rowKindOf: () => "staff", families: "fold" },
+  staff: { id: "staff", home: "staff", build: { looks: staffLooks, rows: staffRows, tracks: staffTracks }, rowKindOf: (q2) => q2.tab ? q2.tab.strings.length === 4 ? "tab4" : "tab6" : "staff", families: "fold" },
   // 简谱：合租不叠成一行（每位自己一行；一家左边一条竖线 = families "line"），别的照五线谱那一套切单元（数字行自己量宽，用不上单元里的宽）。
   //   有叠音的声部 = 数字竖着叠（数字行）；鼓 = X 行；固定敲一个键的 = 数字 + ×；简谱的歌里没有五线谱的行（第五刀 5-4 ⑨ 过渡退场）。
   jianpu: { id: "jianpu", home: "jianpu", build: { looks: staffLooks, rows: (paper, visible, _fold, lookAt) => staffRows(paper, visible, [], lookAt), tracks: (rows, c10) => staffTracks(rows, { ...c10, restBeats: true }) }, rowKindOf: jianpuRowOf, families: "line" },
@@ -17042,7 +17214,7 @@ function engrave(song, o10) {
   if (!o10.locale) throw new Error("engrave: opts.locale is required (the layout never reads the page language itself)");
   const songLook = lookOf(song, o10.look), textLang = textLangIn(songLook, o10.locale);
   const BUILD = NOTATIONS2[songLook.notation].build;
-  const lookAt = BUILD.looks(song, new Set(o10.parts.filter((p2) => p2.perc || p2.xHead).map((p2) => p2.id)));
+  const lookAt = BUILD.looks(song, new Set(o10.parts.filter((p2) => p2.perc || p2.xHead).map((p2) => p2.id)), new Map(o10.parts.flatMap((p2) => p2.fretted ? [[p2.id, p2.fretted]] : [])));
   if (songLook.inCActive) {
     const perc = new Set(o10.parts.filter((p2) => p2.perc).map((p2) => p2.id));
     song = songInC(song, (id2) => perc.has(id2));
@@ -17299,7 +17471,7 @@ function engrave(song, o10) {
     const labelOf = (text2, k2) => ({ text: text2, size: tx2("breath-label") / P2(k2), w: mw("breath-label", text2) / k2 });
     const aux = per0.map((_q, i10) => {
       const k2 = kScale(kinds[i10]);
-      const labels2 = kinds[i10] === "staff" ? null : { inhale: { soft: labelOf(_tIn(textLang, "\u5438##\u8BB0\u53F7"), k2), big: labelOf(_tIn(textLang, "\u6DF1\u5438##\u8BB0\u53F7"), k2) } };
+      const labels2 = kinds[i10] === "staff" || kinds[i10] === "tab6" || kinds[i10] === "tab4" ? null : { inhale: { soft: labelOf(_tIn(textLang, "\u5438##\u8BB0\u53F7"), k2), big: labelOf(_tIn(textLang, "\u6DF1\u5438##\u8BB0\u53F7"), k2) } };
       return labels2 ? { labels: labels2 } : {};
     });
     const measured = per0.map((q2, i10) => DRAWERS[kinds[i10]].measure(q2, kScale(kinds[i10]), aux[i10]));
@@ -36655,15 +36827,15 @@ function siteFile(name) {
   };
   switch (name) {
     case "singer-worker":
-      return pick3(() => "singer-worker-7c594cef2c96.mjs");
+      return pick3(() => "singer-worker-ee9b002209f6.mjs");
     case "mp3-worker":
       return pick3(() => "mp3-worker-da08b4c8433f.mjs");
     case "studio-worklet":
       return pick3(() => "studio-worklet-3c8e50977d99.mjs");
     case "layout-worker":
-      return pick3(() => "layout-worker-5da62271dc48.mjs");
+      return pick3(() => "layout-worker-cd736c88a5f7.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-d3fc13628748.mjs");
+      return pick3(() => "encode-worker-e25471847f7f.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -40184,18 +40356,28 @@ var navXml = (t10) => {
   return `<direction placement="above"><direction-type><words id="${id2}" font-style="italic">${esc5(NAV_LABEL[t10.what])}</words></direction-type><sound ${snd}/></direction>`;
 };
 var tempoXml = (bpm) => `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
-var CLEF_OC = { G: 0, G8vb: -1, G8va: 1, G15ma: 2, F: 0, F8vb: -1 };
+var CLEF_OC = { G: 0, G8vb: -1, G8va: 1, G15ma: 2, F: 0, F8vb: -1, TAB6: 0, TAB4: 0 };
 function harmonyXml(h2) {
   const k2 = pinXmlKind(h2.kind), alt = (tag2, a10) => a10 ? `<${tag2}-alter>${a10}</${tag2}-alter>` : "";
   return `<harmony><root><root-step>${h2.root.step}</root-step>${alt("root", h2.root.alter)}</root><kind${k2.text ? ` text="${esc5(k2.text)}"` : ""}>${k2.value}</kind>` + (h2.bass ? `<bass><bass-step>${h2.bass.step}</bass-step>${alt("bass", h2.bass.alter)}</bass>` : "") + `</harmony>`;
 }
 var keyXml = (fifths, minor) => `<key><fifths>${fifths}</fifths>${minor ? "<mode>minor</mode>" : ""}</key>`;
+var STEP_OF_PC = ["C", "C", "D", "D", "E", "F", "F", "G", "G", "A", "A", "B"];
+var ALTER_OF_PC = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+var tabDetailsXml = (c10, number) => {
+  if (!isTabClef(c10)) return "";
+  const ss2 = TAB_STRINGS[c10], n10 = ss2.length;
+  const tun = ss2.slice().reverse().map((m2, i10) => `<staff-tuning line="${i10 + 1}"><tuning-step>${STEP_OF_PC[m2 % 12]}</tuning-step>${ALTER_OF_PC[m2 % 12] ? `<tuning-alter>${ALTER_OF_PC[m2 % 12]}</tuning-alter>` : ""}<tuning-octave>${Math.floor(m2 / 12) - 1}</tuning-octave></staff-tuning>`).join("");
+  return `<staff-details${number ? ` number="${number}"` : ""}><staff-lines>${n10}</staff-lines>${tun}</staff-details>`;
+};
 var clefXml = (c10) => {
+  if (isTabClef(c10)) return `<clef><sign>TAB</sign><line>${c10 === "TAB4" ? 3 : 5}</line></clef>`;
   const F2 = c10 === "F" || c10 === "F8vb", oc2 = CLEF_OC[c10];
   return `<clef><sign>${F2 ? "F" : "G"}</sign><line>${F2 ? 4 : 2}</line>${oc2 ? `<clef-octave-change>${oc2}</clef-octave-change>` : ""}</clef>`;
 };
-function clefOfXml(sign, octave) {
+function clefOfXml(sign, octave, lines) {
   const oc2 = Number(octave ?? "0") || 0;
+  if (sign === "TAB") return lines === 4 ? "TAB4" : "TAB6";
   if (sign === "G") return oc2 <= -1 ? "G8vb" : oc2 === 1 ? "G8va" : oc2 >= 2 ? "G15ma" : "G";
   if (sign === "F") return oc2 <= -1 ? "F8vb" : "F";
   return null;
@@ -40243,7 +40425,7 @@ function partMeasures(toks, breaks, first, clef = "G", staves = 1, sung) {
     cur = [];
     ticks = 0;
   };
-  const clefs = staves === 2 ? `<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>` : clefXml(clef);
+  const clefs = staves === 2 ? `<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>` : clefXml(clef) + tabDetailsXml(clef);
   cur.push(`<attributes><divisions>${TPQ}</divisions>${keyXml(H3.fifths, H3.minor)}<time><beats>${H3.beats}</beats><beat-type>${H3.beatType}</beat-type></time>${clefs}</attributes>`);
   if (first) cur.push(tempoXml(H3.bpm));
   let prevHyph = false;
@@ -40361,7 +40543,7 @@ function partMeasures(toks, breaks, first, clef = "G", staves = 1, sung) {
     }
     if (t10.kind === "clef") {
       if (ticks >= len) close(false);
-      cur.push(`<attributes>${staves === 1 ? clefXml(t10.clef) : clefXml(t10.clef).replace("<clef>", '<clef number="1">')}</attributes>`);
+      cur.push(`<attributes>${staves === 1 ? clefXml(t10.clef) + tabDetailsXml(t10.clef) : clefXml(t10.clef).replace("<clef>", '<clef number="1">') + tabDetailsXml(t10.clef, 1)}</attributes>`);
       continue;
     }
     if (t10.kind === "ottava") {
@@ -40615,7 +40797,7 @@ function readMusicXml(xml, hints) {
           if (d3) divisions = Number(d3);
           const cl2 = kid(c10, "clef");
           if (cl2) {
-            const cn2 = clefOfXml(childText(cl2, "sign"), childText(cl2, "clef-octave-change")), upper = (cl2.attrs.number ?? "1") === "1";
+            const sd2 = kid(c10, "staff-details"), cn2 = clefOfXml(childText(cl2, "sign"), childText(cl2, "clef-octave-change"), sd2 ? Number(childText(sd2, "staff-lines") ?? "0") || void 0 : void 0), upper = (cl2.attrs.number ?? "1") === "1";
             if (info2.clef === void 0) info2.clef = cn2 ?? "G";
             else if (cn2 && upper) mark({ kind: "clef", id: 0, clef: cn2 });
             else if (!upper) drop(_t("\u5927\u8C31\u8868\u4E0B\u9762\u4E00\u884C\u7684\u6362\u8C31\u53F7"));
@@ -40864,7 +41046,7 @@ function readMusicXml(xml, hints) {
 
 // src/format/contract.ts
 var FORMAT = { manifest: 2, score: 2, lounge: 3, studio: 2 };
-var FORMAT_MINOR = { manifest: 1, score: 14, lounge: 6, studio: 3 };
+var FORMAT_MINOR = { manifest: 1, score: 15, lounge: 6, studio: 3 };
 var FORMAT_PATCH = { manifest: 1, score: 0, lounge: 0, studio: 0 };
 
 // src/format/sha256-sync.ts
@@ -44664,7 +44846,8 @@ var soundfont = registerPerformer({
     const g3 = activeGm(extras, role);
     if (!g3) return {};
     const pk = percKindOf(g3);
-    return { ...g3.note !== void 0 ? { xHead: true } : {}, ...pk ? { perc: pk } : {} };
+    const fretted = pk || g3.note !== void 0 || g3.bank !== 0 ? null : g3.program >= 24 && g3.program <= 31 ? "TAB6" : g3.program >= 32 && g3.program <= 37 ? "TAB4" : null;
+    return { ...g3.note !== void 0 ? { xHead: true } : {}, ...pk ? { perc: pk } : {}, ...fretted ? { fretted } : {} };
   },
   /** 走库：没载好的这一下丢掉、顺手去载；力度 = 光标处生效的（有力度表走 MIDI 力度，旧候选走音量）；和渲染同一个 sfKey（写谱时听到的 = 播放时那个音）。 */
   audition: ({ extras, role, dyn, engine: engine2, ensureBank }) => {
@@ -46544,8 +46727,10 @@ function createHeaderPanel(g3) {
         const toks = track(paperId, partId), v = headerVals(toks, spot), head = spot.head, noKey = g3.noKey(partId);
         const bk = keyAt(toks, spot.a), bm = keyMinorAt(toks, spot.a), bt = timeAt(toks, spot.a), bb = tempoAt(toks, spot.a);
         const paper = g3.state().song.papers.find((p2) => p2.id === paperId), choice = paper ? clefChoiceOf(paper, partId) : "auto", lk2 = g3.look(paperId, partId);
-        const clefOpts = head ? [opt("auto", _t("\u81EA\u52A8\uFF08\u73B0\u5728\uFF1A{p}\uFF09", { p: g3.autoNow(paperId, partId) }), choice === "auto"), ...CLEFS.map((c10) => opt(c10, CLEF_LABEL[c10], choice === c10)), opt("grand", _t("\u5927\u8C31\u8868\uFF08\u4E0A\u9AD8\u97F3\u4E0B\u4F4E\u97F3\uFF09"), choice === "grand")] : [opt("", _t("\u4E0D\u53D8"), v.clef === null), ...CLEFS.map((c10) => opt(c10, CLEF_LABEL[c10], v.clef === c10))];
-        const aoRow = head && lk2?.staves !== 2 ? `<span class="hp-k">${_t("\u81EA\u52A8\u516B\u5EA6\u7EBF")}</span>${sel([opt("on", _t("\u5F00"), lk2?.autoOtt !== false), opt("off", _t("\u5173"), lk2?.autoOtt === false)], 'data-hp="ao"', _t("\u4E00\u4E32\u5F88\u9AD8 / \u5F88\u4F4E\u7684\u97F3\uFF08\u6BCF\u4E2A\u90FD\u8981\u4E09\u6761\u4EE5\u4E0A\u52A0\u7EBF\uFF09\u81EA\u52A8\u753B 8va / 15ma / 8vb\uFF1B\u624B\u5199\u7684\u8BF4\u4E86\u7B97\uFF0C\u4E0D\u5B58\u8FDB\u8C31\u3002\u53EA\u7BA1\u8FD9\u4E00\u6BB5"))}` : "";
+        const clefOpts = head ? [opt("auto", _t("\u81EA\u52A8\uFF08\u73B0\u5728\uFF1A{p}\uFF09", { p: g3.autoNow(paperId, partId) }), choice === "auto"), ...CLEFS.map((c10) => opt(c10, CLEF_LABEL[c10], choice === c10)), opt("grand", _t("\u5927\u8C31\u8868\uFF08\u4E0A\u9AD8\u97F3\u4E0B\u4F4E\u97F3\uFF09"), choice === "grand")] : [opt("", _t("\u4E0D\u53D8"), v.clef === null), ...PITCH_CLEFS.map((c10) => opt(c10, CLEF_LABEL[c10], v.clef === c10))];
+        const tabNow = isTabClef(lk2?.clef);
+        const tabNote = !tabNow ? "" : `<span class="hp-k"></span><span class="hp-v hp-note">${esc7(head ? _t("\u516D\u7EBF\u8C31 / \u56DB\u7EBF\u8C31\uFF1A\u97F3\u5199\u6210\u7B2C\u51E0\u54C1\uFF08\u6807\u51C6\u5B9A\u5F26\uFF09\uFF0C\u97F3\u9AD8\u4E0D\u53D8\uFF1B\u8FD9\u5957\u5B9A\u5F26\u5F39\u4E0D\u4E86\u7684\u97F3\u753B\u6210\u7070\u7684\u300C?\u300D\u3002\u8FD9\u4E00\u6BB5\u91CC\u7684\u8C03\u53F7\u3001\u6362\u8C31\u53F7\u3001\u516B\u5EA6\u7EBF\u4E0D\u8D77\u4F5C\u7528\uFF08\u753B\u7070\uFF09\u3002") : _t("\u8FD9\u4E00\u6BB5\u662F\u516D\u7EBF\u8C31 / \u56DB\u7EBF\u8C31\uFF1A\u4E2D\u9014\u6362\u8C31\u53F7\u4E0D\u8D77\u4F5C\u7528\uFF08\u753B\u7070\uFF09\u3002"))}</span>`;
+        const aoRow = head && lk2?.staves !== 2 && !tabNow ? `<span class="hp-k">${_t("\u81EA\u52A8\u516B\u5EA6\u7EBF")}</span>${sel([opt("on", _t("\u5F00"), lk2?.autoOtt !== false), opt("off", _t("\u5173"), lk2?.autoOtt === false)], 'data-hp="ao"', _t("\u4E00\u4E32\u5F88\u9AD8 / \u5F88\u4F4E\u7684\u97F3\uFF08\u6BCF\u4E2A\u90FD\u8981\u4E09\u6761\u4EE5\u4E0A\u52A0\u7EBF\uFF09\u81EA\u52A8\u753B 8va / 15ma / 8vb\uFF1B\u624B\u5199\u7684\u8BF4\u4E86\u7B97\uFF0C\u4E0D\u5B58\u8FDB\u8C31\u3002\u53EA\u7BA1\u8FD9\u4E00\u6BB5"))}` : "";
         const keyOpts = [
           ...head ? [] : [opt("", _t("\u4E0D\u53D8\uFF08{k}\uFF09", { k: keyText(bk, bm) }), v.key === null)],
           ...KEY_ORDER2.map((f2) => opt(String(f2), `1=${KEY_LABEL[f2]} \xB7 6=${MINOR_LABEL[f2]}\uFF08${accText2(f2)}\uFF09`, v.key === f2))
@@ -46560,7 +46745,7 @@ function createHeaderPanel(g3) {
           opt("other", _t("\u5176\u4ED6\u2026\uFF08\u81EA\u5DF1\u5199\uFF09"), false)
         ];
         const any = v.clef !== null || v.key !== null || v.time !== null || v.tempo !== null;
-        return `<div class="ctx-hint ctx-what">${head ? _t("\u8FD9\u5F20\u7EB8\u5F00\u5934\uFF1A\u4ECE\u5934\u5F00\u59CB\u7684\u8C31\u53F7 / \u8C03\u53F7 / \u62CD\u53F7 / \u901F\u5EA6\u3002\u53EA\u7BA1\u8FD9\u4E00\u4E2A\u58F0\u90E8\u8FD9\u4E00\u6BB5\uFF08\u5F00\u5934\u7684\u901F\u5EA6\u6574\u5F20\u7EB8\u4E00\u8D77\uFF09\u3002") : _t("\u4ECE\u8FD9\u91CC\u8D77\u7684\u53D8\u5316\uFF08\u300C\u4E0D\u53D8\u300D= \u8DDF\u524D\u9762\u4E00\u6837\uFF09\u3002")}</div><div class="hp-grid"><span class="hp-k">${_t("\u8C31\u53F7")}</span>${sel(clefOpts, 'data-hp="clef"', _t("\u53EA\u7BA1\u753B\uFF0C\u97F3\u9AD8\u4E0D\u53D8"))}` + aoRow + (noKey ? `<span class="hp-k">${_t("\u8C03\u53F7")}</span>${sel(keyOpts, 'data-hp="key"', noKey, true)}<span class="hp-k"></span><span class="hp-v hp-note">${esc7(noKey)}</span>` : `<span class="hp-k">${_t("\u8C03\u53F7")}</span>${sel(keyOpts, 'data-hp="key"', _t("\u6539\u8C03\u53F7 = \u5B83\u7BA1\u7684\u97F3\u6309\u65B0\u8C03\u53F7\u62FC\u5199\uFF0C\u97F3\u9AD8\u4E0D\u53D8"))}` + modeRow) + `<span class="hp-k">${_t("\u62CD\u53F7")}</span><span class="hp-v">${sel(timeOpts, 'data-hp="time"')}` + (timeText ? `<input class="hp-in" data-hp="timeText" type="text" inputmode="numeric" placeholder="5/8" value="${esc7(tv2)}" spellcheck="false" autocomplete="off" />` : "") + `</span><span class="hp-k">${_t("\u901F\u5EA6")}</span><span class="hp-v"><button class="btn hp-tempo" data-v="tempo" title="${_t("\u6253\u5F00\u901F\u5EA6\u6846\uFF1A\u62E8\u901F\u5EA6\u3001\u9009\u901F\u5EA6\u8BCD\u3001\u770B\u5C0F\u8282\u62CD\u5668\uFF0C\u6309\u300C\u786E\u5B9A\u300D\u624D\u5199\u8FDB\u8C31")}">` + (v.tempo !== null ? `\u2669=${v.tempo} ${esc7(tempoWord(v.tempo).it)}` : esc7(_t("\u4E0D\u53D8\uFF08\u2669={n}\uFF09\xB7 \u5728\u8FD9\u91CC\u6362\u2026", { n: bb }))) + `</button></span></div>` + (head ? partHtml() : "") + (!head && any ? `<div class="ctx-sep"></div><button class="btn ctx-item danger" data-v="del">${_t("\u5220\u6389\u8FD9\u91CC\u7684\u53D8\u5316")}</button>` : "");
+        return `<div class="ctx-hint ctx-what">${head ? _t("\u8FD9\u5F20\u7EB8\u5F00\u5934\uFF1A\u4ECE\u5934\u5F00\u59CB\u7684\u8C31\u53F7 / \u8C03\u53F7 / \u62CD\u53F7 / \u901F\u5EA6\u3002\u53EA\u7BA1\u8FD9\u4E00\u4E2A\u58F0\u90E8\u8FD9\u4E00\u6BB5\uFF08\u5F00\u5934\u7684\u901F\u5EA6\u6574\u5F20\u7EB8\u4E00\u8D77\uFF09\u3002") : _t("\u4ECE\u8FD9\u91CC\u8D77\u7684\u53D8\u5316\uFF08\u300C\u4E0D\u53D8\u300D= \u8DDF\u524D\u9762\u4E00\u6837\uFF09\u3002")}</div><div class="hp-grid"><span class="hp-k">${_t("\u8C31\u53F7")}</span>${sel(clefOpts, 'data-hp="clef"', _t("\u53EA\u7BA1\u753B\uFF0C\u97F3\u9AD8\u4E0D\u53D8"))}` + tabNote + aoRow + (noKey ? `<span class="hp-k">${_t("\u8C03\u53F7")}</span>${sel(keyOpts, 'data-hp="key"', noKey, true)}<span class="hp-k"></span><span class="hp-v hp-note">${esc7(noKey)}</span>` : `<span class="hp-k">${_t("\u8C03\u53F7")}</span>${sel(keyOpts, 'data-hp="key"', _t("\u6539\u8C03\u53F7 = \u5B83\u7BA1\u7684\u97F3\u6309\u65B0\u8C03\u53F7\u62FC\u5199\uFF0C\u97F3\u9AD8\u4E0D\u53D8"))}` + modeRow) + `<span class="hp-k">${_t("\u62CD\u53F7")}</span><span class="hp-v">${sel(timeOpts, 'data-hp="time"')}` + (timeText ? `<input class="hp-in" data-hp="timeText" type="text" inputmode="numeric" placeholder="5/8" value="${esc7(tv2)}" spellcheck="false" autocomplete="off" />` : "") + `</span><span class="hp-k">${_t("\u901F\u5EA6")}</span><span class="hp-v"><button class="btn hp-tempo" data-v="tempo" title="${_t("\u6253\u5F00\u901F\u5EA6\u6846\uFF1A\u62E8\u901F\u5EA6\u3001\u9009\u901F\u5EA6\u8BCD\u3001\u770B\u5C0F\u8282\u62CD\u5668\uFF0C\u6309\u300C\u786E\u5B9A\u300D\u624D\u5199\u8FDB\u8C31")}">` + (v.tempo !== null ? `\u2669=${v.tempo} ${esc7(tempoWord(v.tempo).it)}` : esc7(_t("\u4E0D\u53D8\uFF08\u2669={n}\uFF09\xB7 \u5728\u8FD9\u91CC\u6362\u2026", { n: bb }))) + `</button></span></div>` + (head ? partHtml() : "") + (!head && any ? `<div class="ctx-sep"></div><button class="btn ctx-item danger" data-v="del">${_t("\u5220\u6389\u8FD9\u91CC\u7684\u53D8\u5316")}</button>` : "");
       };
       const partHtml = () => {
         const song = g3.state().song, me = song.parts.find((p2) => p2.id === partId);
@@ -48414,7 +48599,7 @@ ${tg2.fx}`);
 
 // src/core/version.ts
 var CORE_VERSION = "0.2.5";
-var CORE_HASH = true ? "44412a6d293d4adc" : "dev";
+var CORE_HASH = true ? "ac70a87132f3c884" : "dev";
 var coreInfo = () => ({ version: CORE_VERSION, hash: CORE_HASH });
 
 // src/ui/md-lite.ts
@@ -60606,7 +60791,7 @@ var PT_PER_MM = 72 / 25.4;
 var INK = [0.1, 0.1, 0.1];
 var SKIP = /* @__PURE__ */ new Set(["ann", "selbox", "caret", "in-span"]);
 var skipped = (cls) => cls.some((c10) => SKIP.has(c10));
-var STROKE = { arpeggio: { w: 1.1, round: true }, tie: { w: 1.4 }, slur: { w: 1.3 }, hairpin: { w: 1.1 }, "tuplet-bracket": { w: 1 }, brace: { w: 2.2, round: true }, volta: { w: 1.1 }, pedal: { w: 1.1 } };
+var STROKE = { arpeggio: { w: 1.1, round: true }, tie: { w: 1.4 }, slur: { w: 1.3 }, hairpin: { w: 1.1 }, "tuplet-bracket": { w: 1 }, brace: { w: 2.2, round: true }, volta: { w: 1.1 }, pedal: { w: 1.1 }, "tab-ring": { w: 1 } };
 function textEm(font, s10) {
   return font.shape(s10).reduce((a10, g3) => a10 + font.advance(g3), 0) / font.unitsPerEm;
 }
@@ -60679,7 +60864,8 @@ function scorePdf(a10) {
       case "line":
         return [{ op: "line", x1: p2.x1 + ox2, y1: p2.y1 - top, x2: p2.x2 + ox2, y2: p2.y2 - top, color: INK, width: p2.w }];
       case "rect":
-        return [{ op: "rect", x: p2.x + ox2, y: p2.y - top, w: p2.w, h: p2.h, color: INK }];
+        return [{ op: "rect", x: p2.x + ox2, y: p2.y - top, w: p2.w, h: p2.h, color: cls.includes("tab-bg") ? [1, 1, 1] : INK }];
+      // 六线谱品位数字底下那一块 = 纸色（盖住弦的线）
       case "path": {
         const st2 = cls.map((c10) => STROKE[c10]).find(Boolean), segs = segsOf(p2.d, ox2, -top);
         return st2 ? [{ op: "path", segs, color: INK, fill: false, width: st2.w * scaleW, ...st2.round ? { round: true } : {} }] : [{ op: "path", segs, color: INK, fill: true }];
@@ -64201,7 +64387,7 @@ function ghostSync() {
 }
 var lookCache = null;
 function lookNow(paperId, partId) {
-  if (lookCache?.song !== D3.st.song) lookCache = { song: D3.st.song, map: resolveSongLooks(D3.st.song, trackLookOf(D3.st.song), new Set(partViews().filter((x2) => x2.perc || x2.xHead).map((x2) => x2.id))) };
+  if (lookCache?.song !== D3.st.song) lookCache = { song: D3.st.song, map: resolveSongLooks(D3.st.song, trackLookOf(D3.st.song), new Set(partViews().filter((x2) => x2.perc || x2.xHead).map((x2) => x2.id)), new Map(partViews().flatMap((x2) => x2.fretted ? [[x2.id, x2.fretted]] : []))) };
   return lookCache.map.get(paperId)?.get(partId);
 }
 function onLockRefused(_what) {
@@ -65322,7 +65508,7 @@ window.__moonsinger = {
     return toLabScore(tokens, activeHum(D3.extras, curRole()), songLangOf(tokens, activeHum(D3.extras, curRole())), map, ((c10) => c10?.ok ? c10.spec.sing : {})(perfSpecOf(D3.extras, curRole())));
   },
   state: () => D3.st,
-  cssHash: "af97ffef25ae",
+  cssHash: "3fbfe504d6ba",
   extras: () => D3.extras,
   setEmbedSoftLimit: (n10) => {
     embedSoftLimit = n10;
@@ -69907,4 +70093,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-72bc3da1356e.mjs.map
+//# sourceMappingURL=moonsinger-6524291e5941.mjs.map

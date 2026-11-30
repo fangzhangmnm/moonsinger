@@ -169,7 +169,12 @@ export type FormatFile = keyof typeof FORMAT;
  *  模板 / 新歌 = "default"（"default" 现在等于什么只在 src/look：软件的默认 = 级数，设备上能记成习惯）。MusicXML 里不写（同 chordTags）。chordTags（标不标）的意思不变。
  *  读的门口照文件纪律第四节：没写 = 模板的值 "default"、存的时候写下来、不说；值读不懂、这一份不比这一版新 = "default"、不说；比这一版新、值不认识 = 原样留着、
  *  存的时候照写、画的时候按级数，页面设置那一项「这一版不认识」、打开时一句话。旧读者（13）读到 = 比自己新的小版本，不认识的键原样带回、说一次。冻结样本 minor/score-14。 */
-export const FORMAT_MINOR: Readonly<Record<FormatFile, number>> = { manifest: 1, score: 14, lounge: 6, studio: 3 };   // lounge 3（9-2）起小版本从 0 数
+/** score minor 15（v0.18.0，2026-11-29 Claude Fable 5.2；user「moonsinger 支持一下六线谱 作为五线谱模式的一个谱号模式」「四和六是谱号，类似高音低音谱号」）：谱号多两个——
+ *  六线谱 TAB6（标准吉他定弦 E2 A2 D3 G3 B3 E4）、四线谱 TAB4（标准贝斯定弦 E1 A1 D2 G2）。定弦由谱号定（src/score/tab.ts TAB_STRINGS），键的意思以后不变；要别的定弦 = 加新的谱号名。
+ *  写法 = MusicXML 原生：<clef><sign>TAB</sign>…</clef> + 同一个 <attributes> 里的 <staff-details>（<staff-lines> 几条线、<staff-tuning> 每根空弦）。JSON 里没有新键。
+ *  只管画：音高照旧是实际音高；哪根弦第几品每次现算、不存（MusicXML 的 <string> / <fret> 这一版不写）。谱号「自动」时按台上的乐器画成六线谱 / 四线谱的声部，文件里那张纸的第一个 <clef> 照旧写按音高挑的那个。
+ *  读：sign TAB + 四条线 = TAB4，别的线数 / 没写 = TAB6；文件里写的别的定弦这一版不读。旧读者（14）读到 TAB = 不认识的谱号 = 当没写（那一段回到自动），再存就没有了——所以升小版本、说一次。冻结样本 minor/score-15。 */
+export const FORMAT_MINOR: Readonly<Record<FormatFile, number>> = { manifest: 1, score: 15, lounge: 6, studio: 3 };   // lounge 3（9-2）起小版本从 0 数
 /** manifest patch 1（v0.16.97，2026-11-10 Claude Fable 5.2；user 11-07「定稿取消，换修改锁」、11-10「对，以后统一不存mp3，旧的也删掉」）：这一版起**不再写** `final` / `finalRev`
  *  和 `.moonsinger/final.mp3` 这个 entry。少写一样东西、别的一个键没动：老版本读到 = 没有定稿记录 = 没定稿，照常开（所以是 patch、老读者静默）；
  *  这一版读老文件 = 认得它们，mp3 交给宿主搬进设备缓存（project.ts LegacyMp3），再存就不带了。 */

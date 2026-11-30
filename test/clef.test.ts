@@ -37,7 +37,7 @@ describe("自动谱号：挑加线最少的", () => {
   });
   it("中音谱号不在里面；加线数：第一线 E4 / 第五线 F5 以内 = 0", () => {
     eq(ledgerLines(30), 0); eq(ledgerLines(38), 0); eq(ledgerLines(28), 1); eq(ledgerLines(40), 1); eq(ledgerLines(43), 2);
-    eq(Object.keys(CLEF_SHIFT).sort().join(","), "F,F8vb,G,G15ma,G8va,G8vb");
+    eq(Object.keys(CLEF_SHIFT).sort().join(","), "F,F8vb,G,G15ma,G8va,G8vb,TAB4,TAB6");   // 六线谱 / 四线谱在表里（v0.18.0），自动按音高挑的时候不看它们（test/tab.test.ts）
   });
   it("声部写了谱号 = 它（不自动）；八度线里的音按画出来的位置算", () => {
     eq(startClef([...head(), ...run(6, 12)], "G", null), "G");

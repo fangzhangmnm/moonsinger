@@ -164,8 +164,14 @@ export interface PartDef { id: string; role: string; mic: string;
    *  老键 brokenChords 读的时候不理。 */
   chords?: string }   // clef = 这个声部的谱号（没有 = 高音；存 MusicXML <clef>）；staves = 2 → 大谱表（上高音下低音，clef 不看；MusicXML <staves>）
 /** 谱号：高音 / 高音下加 8（吉他、男高音：实际低八度）/ 上加 8 / 上加 15（钟琴）/ 低音 / 低音下加 8（低音提琴、贝斯）。中音谱号不做（user「中音这个冷门没人用吧」）。 */
-export type ClefName = "G" | "G8vb" | "G8va" | "G15ma" | "F" | "F8vb";
-export const CLEFS: readonly ClefName[] = ["G", "G8vb", "G8va", "G15ma", "F", "F8vb"];
+/** 六线谱 / 四线谱（v0.18.0；user 2026-11-29「支持一下六线谱 作为五线谱模式的一个谱号模式」「四和六是谱号，类似高音低音谱号」）：TAB6 = 六条线 = 标准吉他定弦，
+ *  TAB4 = 四条线 = 标准贝斯定弦（定弦由谱号定，表 = src/score/tab.ts TAB_STRINGS）。音画成品位数字；只管画，音高数据不变。只能管一整段（纸头的谱号 / 自动），纸中间换进换出不支持（画灰）。 */
+export type TabClef = "TAB6" | "TAB4";
+export type ClefName = "G" | "G8vb" | "G8va" | "G15ma" | "F" | "F8vb" | TabClef;
+/** 按音高画的那六个（自动挑谱号、纸中间换谱号只在这里面）。 */
+export const PITCH_CLEFS: readonly ClefName[] = ["G", "G8vb", "G8va", "G15ma", "F", "F8vb"];
+export const CLEFS: readonly ClefName[] = [...PITCH_CLEFS, "TAB6", "TAB4"];
+export const isTabClef = (c: ClefName | null | undefined): c is TabClef => c === "TAB6" || c === "TAB4";
 export type Clef = ClefName;
 export type Staff = 1 | 2;
 /** 大谱表的分界：中央 C 以下自动落到下谱表（音可以手动指定 staff 覆盖；user 2026-10-08「钢琴这种左右手要两个谱号」「musicxml原生支持那就不纠结了直接上」）。 */
