@@ -24,3 +24,9 @@ export declare function siteStorageEstimate(): Promise<{
     usage: number;
     quota: number;
 } | null>;
+/** 没下完的块存在设备上（下载器 multi-download.ts 的 PartialStore）：刷新 / 断网回来只补缺的块。没有 Cache API = 不存（只是不能接着下）。 */
+export declare const soundPartials: {
+    load(sha256: string, blocks: number): Promise<Map<number, Uint8Array>>;
+    save(sha256: string, i: number, b: Uint8Array): Promise<void>;
+    clear(sha256: string): Promise<void>;
+};

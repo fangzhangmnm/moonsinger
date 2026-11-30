@@ -3,11 +3,12 @@
 //   解析链：歌里嵌的 → 本次已解析的（session）→ 设备留着的子集 → 设备留着的整包 / 家族音源库（按整包 sha256 对条目）→ 切子集核 sha256 → 都没有 = 抛错（没人上场、报出来、人换；不替补）。
 import { _t } from "../i18n/index.ts";
 import { SOUNDS, SOUNDS_MIRRORS, SOUNDS_SOURCE_DEFAULT, type SoundEntry } from "../gm/sounds.gen.ts";
-import { cachedSound, rememberSound } from "../gm/sound-cache.ts";
+import { cachedSound, rememberSound, soundPartials } from "../gm/sound-cache.ts";
 import { subsetSf2 } from "../gm/sf2-subset.ts";
 import type { GmCandidate } from "../format/project.ts";
 import { sha256Hex } from "./sha256.ts";
-import { getBytes, stallWatch, StallError } from "../resources.ts";
+import { getBytes, resourcesInFolder } from "../resources.ts";
+import { downloadMulti, type PartialStore } from "./multi-download.ts";
 import { LibRemovedError } from "./removed.ts";
 
 export interface SoundSources {
@@ -23,46 +24,14 @@ export interface SoundSources {
   session: { keep(sha256: string, bytes: Uint8Array): void; drop(sha256: string): void; has(sha256: string): boolean; get(sha256: string): Uint8Array | undefined };
 }
 
-const hostOf = (u: string): string => { try { return new URL(u).host; } catch { return u; } };
-/** 音源镜像的切片大小（pwa-sounds README：超过它的文件在有单文件上限的镜像上切成 .part-NNN）。 */
-const PART_BYTES = 24 * 1024 * 1024;
-/** 从一个镜像拿一个文件（正好 bytes 字节）：先要整个文件；拿不到再按「切片」约定拼：<文件>.part-000、.part-001…，每片 PART_BYTES，
- *  按序接上就是原文件（腾讯云 EdgeOne 镜像单文件有上限，超过 24 MiB 的在那边是切开放的；pwa-sounds README。added by Claude Opus 5.5 2026-11-28）。
- *  调用方照样核整文件 sha256，所以切不切对信任没影响。 */
-export async function fetchFromMirror(base: string, file: string, bytes: number, onProgress: (done: number) => void, stallMs = STALL_MS): Promise<Uint8Array> {
-  const out = new Uint8Array(bytes);
-  try { await streamInto(`${base}/${file}`, out, 0, bytes, onProgress, stallMs); return out; }
-  catch (whole) {
-    if (bytes <= PART_BYTES || whole instanceof StallError) throw whole;   // 卡住了 = 这个地址不行，不再试切片（直接换下一个地址）
-    let o = 0;
-    for (let i = 0; o < bytes; i++) o = await streamInto(`${base}/${file}.part-${String(i).padStart(3, "0")}`, out, o, Math.min(bytes, o + PART_BYTES), onProgress, stallMs);
-    return out;
-  }
-}
-/** 下载这么久一个字节都没来 = 这个地址放弃、换下一个（v0.18.4；user 11-30「长时间没有进展就换下一个下载地址，并显示提示」）。 */
+/** 下载这么久一个字节都没来 = 这个地址这次不用（v0.18.4；user 11-30「长时间没有进展就换下一个下载地址，并显示提示」）。 */
 export const STALL_MS = 20_000;
-/** 把一个地址的字节流式写进 out[from, to)；长度必须正好 to - from。返回 to。stallMs 毫秒没有新字节 = 抛 StallError。 */
-async function streamInto(url: string, out: Uint8Array, from: number, to: number, onProgress: (done: number) => void, stallMs: number): Promise<number> {
-  const w = stallWatch(stallMs);
-  try {
-    const res = await fetch(url, { signal: w.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    w.poke();
-    let o = from;
-    const rd = res.body?.getReader();
-    if (!rd) { const b = new Uint8Array(await res.arrayBuffer()); if (from + b.length > to) throw new Error(_t("比目录里说的大")); out.set(b, from); o = from + b.length; onProgress(o); }
-    else for (;;) { const { done, value } = await rd.read(); if (done) break; w.poke(); if (o + value.length > to) throw new Error(_t("比目录里说的大")); out.set(value, o); o += value.length; onProgress(o); }
-    if (o !== to) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o: o - from, bytes: to - from }));
-    return o;
-  } catch (e) { if (w.fired) throw new StallError(stallMs); throw e; }
-  finally { w.stop(); }
-}
 
 export function createSoundSources(o: { progress(msg: string): void; /** 报错里提到的「谁」：光标所在声部的名字（原来的措辞）。 */ roleLabel(): string;
   /** 这个音源库条目被人在设置里删了（v0.17.25）：解析链自动去拿整包那一步不下载、报「被删了」。人自己点的 fetchSound 不拦（那就是装回来）。 */ removed?(entryId: string): boolean;
   /** 真的要联网下载一个音源库文件时（设备上没有）：pct = 0–100 跟着走，null = 下完 / 失败（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）。宿主拿它明着说一行。
-   *  note = 换地址时说一句为什么（v0.18.4：某个地址太久没进展，换下一个）。 */ downloading?(e: SoundEntry, pct: number | null, note?: string): void;
-  /** 测试用：卡住多久算卡住（毫秒）。 */ stallMs?: number }): SoundSources {
+   *  note = 现在在用哪几个地址、各自多快、最近换了谁（v0.18.5：几个地址一起下）。 */ downloading?(e: SoundEntry, pct: number | null, note?: string): void;
+  /** 测试用：卡住多久算卡住、多久叫下一个地址、块多大、没下完的块存哪。 */ stallMs?: number; hedgeMs?: number; slowMs?: number; blockBytes?: number; tickMs?: number; partial?: PartialStore | null }): SoundSources {
   // 音源库（pwa-sounds）同样一套：先找同源 pwa-sounds/，再用设置里的；只在这次打开里有效
   let source = SOUNDS_SOURCE_DEFAULT;
   const bases = () => [...new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];   // 最后是出厂的家族镜像（腾讯 → GitHub；2026-11-28）
@@ -81,33 +50,34 @@ export function createSoundSources(o: { progress(msg: string): void; /** 报错�
     return job.p;
   }
   async function fetchShared(e: SoundEntry, report: (done: number) => void): Promise<Uint8Array> {
-    let last = "", pct = 0;
-    const sameSite = bases()[0], stallMs = o.stallMs ?? STALL_MS;
-    const onProgress = (d: number) => { report(d); pct = Math.min(100, Math.round((d / e.bytes) * 100)); o.downloading?.(e, pct); };
+    const stallMs = o.stallMs ?? STALL_MS, partial = o.partial === undefined ? soundPartials : (o.partial ?? undefined);
+    let pct = -1, note = "";
+    const onProgress = (d: number) => { report(d); const p = Math.min(100, Math.round((d / e.bytes) * 100)); if (p !== pct) { pct = p; o.downloading?.(e, pct, note || undefined); } };
     o.downloading?.(e, 0);
-    try { return await fetchNet(); } finally { o.downloading?.(e, null); }
-    async function fetchNet(): Promise<Uint8Array> {
-    const all = bases();
-    for (const [i, base] of all.entries()) {
-      try {
-        let out: Uint8Array, o: number;
-        if (base === sameSite) {   // 同站点那一份 = resources.ts（官网 / itch = fetch；备用版 = 文件夹里的老实脚本；2026-11-03 家族工单 A）
-          out = await getBytes(`pwa-sounds/${e.file}`, { onProgress: (d) => onProgress(d), stallMs }); o = out.length;
-        } else {
-          out = await fetchFromMirror(base, e.file, e.bytes, onProgress, stallMs); o = out.length;
-        }
-        if (o !== e.bytes) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o, bytes: e.bytes }));
-        const got = await sha256Hex(out);
-        if (got !== e.sha256) throw new Error(_t("内容和目录里钉的不一样（sha256 {p}… ≠ {p2}…），没有用它", { p: got.slice(0, 12), p2: e.sha256.slice(0, 12) }));
-        await rememberSound(e.sha256, out, true);   // 核过了才留；第一次下载就留在设备上（user「每次加乐器都会重新下一下GS」）
-        return out;
-      } catch (err) {
-        last = `${base}：${(err as Error).message}`;
-        const next = all[i + 1];   // 卡住了换下一个地址 = 明着说一句（下一个从头下，百分比回到 0）
-        if (err instanceof StallError && next) o.downloading?.(e, 0, _t("{host} {why}，换成 {next} 重新下", { host: hostOf(base), why: err.message, next: hostOf(next) }));
+    try {
+      let all = bases(), lastFolder = "";
+      if (resourcesInFolder()) {   // 备用版（文件夹）：同站点那一份 = 文件夹里的老实脚本，先试；网上的地址照下面一起下
+        try { return await verified(await getBytes(`pwa-sounds/${e.file}`, { onProgress })); }
+        catch (err) { lastFolder = `${all[0]}：${(err as Error).message}`; all = all.slice(1); }
       }
-    }
-    throw new Error(_t("「{name}」拿不到（试过 {p}）。最后一次：{last}。可以在设置里换音源库来源，或从本机 .sf2 文件选。", { name: e.name, p: bases().join("、"), last }));
+      let out: Uint8Array;
+      try {
+        out = await downloadMulti({ bases: all, file: e.file, bytes: e.bytes, key: e.sha256, onProgress, partial, stallMs,
+          hedgeMs: o.hedgeMs, slowMs: o.slowMs, blockBytes: o.blockBytes, tickMs: o.tickMs,
+          onStatus: (line) => { note = line; o.downloading?.(e, Math.max(0, pct), line || undefined); } });
+      } catch (err) {
+        throw new Error(_t("「{name}」拿不到（试过 {p}）。最后一次：{last}。可以在设置里换音源库来源，或从本机 .sf2 文件选。", { name: e.name, p: bases().join("、"), last: [lastFolder, (err as Error).message].filter(Boolean).join("；") }));
+      }
+      try { return await verified(out); }
+      catch (err) { await partial?.clear(e.sha256).catch(() => {}); throw err; }   // 核不上 = 存着的块一起作废，下次从头下
+    } finally { o.downloading?.(e, null); }
+    async function verified(out: Uint8Array): Promise<Uint8Array> {
+      if (out.length !== e.bytes) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o: out.length, bytes: e.bytes }));
+      const got = await sha256Hex(out);
+      if (got !== e.sha256) throw new Error(_t("内容和目录里钉的不一样（sha256 {p}… ≠ {p2}…），没有用它", { p: got.slice(0, 12), p2: e.sha256.slice(0, 12) }));
+      await rememberSound(e.sha256, out, true);   // 核过了才留；第一次下载就留在设备上（user「每次加乐器都会重新下一下GS」）
+      await partial?.clear(e.sha256).catch(() => {});
+      return out;
     }
   }
   /** 拿到一个 SoundFont 候选的子集字节（契约 Sf2Source）：歌里嵌的 → 本次已解析的 → 弱引用去找整包（本次内存 / 持久缓存 / 家族音源库按整包 sha256 对条目）→ 切子集、核 sha256。

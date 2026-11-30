@@ -7,6 +7,8 @@
 import { sf2Label } from "./sf2-subset.ts";
 const CACHE = "pwa-sounds";
 const keyOf = (sha256: string) => `${location.origin}/__pwa-sounds__/${sha256}`;
+/** 没下完的块（v0.18.5：断了接着下）：同一个缓存、另一个前缀，整份核过 sha256 就删。 */
+const partPrefix = (sha256: string) => `${location.origin}/__pwa-sounds-partial__/${sha256}/`;
 const MEM_MAX = 2;   // 内存里最多留几份整包（32 MB 一份）
 const memory = new Map<string, Uint8Array>();
 
@@ -40,6 +42,7 @@ export async function listCachedSounds(): Promise<{ sha256: string; bytes: numbe
   try {
     const c = await caches.open(CACHE), keys = await c.keys(), out: { sha256: string; bytes: number }[] = [];
     for (const k of keys) {
+      if (!k.url.includes("/__pwa-sounds__/")) continue;   // 没下完的块不算一条
       const sha256 = k.url.slice(k.url.lastIndexOf("/") + 1), r = await c.match(k);
       out.push({ sha256, bytes: Number(r?.headers.get("Content-Length") ?? 0) });
     }
@@ -55,6 +58,7 @@ export async function forgetSound(sha256: string): Promise<void> {
   memory.delete(sha256); labels.delete(sha256);
   if (!hasCaches()) return;
   try { await (await caches.open(CACHE)).delete(keyOf(sha256)); } catch { /* 没有就算了 */ }
+  await soundPartials.clear(sha256).catch(() => {});
 }
 /** 设备上留着的一块叫什么（设置「音源」页「你自己加的音色文件」那一栏；施工单 13-2）：只读这块文件开头的 INFO 和结尾的预设表两小段（Blob 切片），
  *  不经过上面那个会把整包留在内存里的路、不核 sha256（只是给人看的名字，出声照旧按 sha256 认）。读过的在这次打开里记着；读不出 = null。 */
@@ -79,3 +83,27 @@ export function soundMemoryBytes(): number { let n = 0; for (const b of memory.v
 export async function siteStorageEstimate(): Promise<{ usage: number; quota: number } | null> {
   try { const est = await navigator.storage?.estimate?.(); return est?.usage !== undefined && est.quota ? { usage: est.usage, quota: est.quota } : null; } catch { return null; }
 }
+
+/** 没下完的块存在设备上（下载器 multi-download.ts 的 PartialStore）：刷新 / 断网回来只补缺的块。没有 Cache API = 不存（只是不能接着下）。 */
+export const soundPartials = {
+  async load(sha256: string, blocks: number): Promise<Map<number, Uint8Array>> {
+    const out = new Map<number, Uint8Array>();
+    if (!hasCaches()) return out;
+    const c = await caches.open(CACHE), pre = partPrefix(sha256);
+    for (const k of await c.keys()) {
+      if (!k.url.startsWith(pre)) continue;
+      const i = Number(k.url.slice(pre.length)); if (!Number.isInteger(i) || i < 0 || i >= blocks) continue;
+      const r = await c.match(k); if (r) out.set(i, new Uint8Array(await r.arrayBuffer()));
+    }
+    return out;
+  },
+  async save(sha256: string, i: number, b: Uint8Array): Promise<void> {
+    if (!hasCaches()) return;
+    await (await caches.open(CACHE)).put(partPrefix(sha256) + i, new Response(b as unknown as BodyInit, { headers: { "Content-Type": "application/octet-stream" } }));
+  },
+  async clear(sha256: string): Promise<void> {
+    if (!hasCaches()) return;
+    const c = await caches.open(CACHE), pre = partPrefix(sha256);
+    for (const k of await c.keys()) if (k.url.startsWith(pre)) await c.delete(k);
+  },
+};

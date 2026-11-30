@@ -6745,8 +6745,26 @@ export declare const S: {
     readonly "{s} \u79D2\u6CA1\u6709\u8FDB\u5C55": {
         readonly en: "no progress for {s} s";
     };
-    readonly "{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B": {
-        readonly en: "{host}: {why}; switching to {next} and starting over";
+    readonly "{host} {why}\uFF0C\u6362\u6210 {next}": {
+        readonly en: "{host}: {why}; switching to {next}";
+    };
+    readonly "{host} {why}": {
+        readonly en: "{host}: {why}";
+    };
+    readonly "{host} \u6709\u70B9\u6162\uFF0C\u540C\u65F6\u4ECE {next} \u4E0B": {
+        readonly en: "{host} is a bit slow; also downloading from {next}";
+    };
+    readonly "{host} \u592A\u6162\uFF08{speed}\uFF09\uFF0C\u6362\u6210 {next}": {
+        readonly en: "{host} is too slow ({speed}); switching to {next}";
+    };
+    readonly "\u6B63\u5728\u4ECE {list} \u4E0B": {
+        readonly en: "Downloading from {list}";
+    };
+    readonly 没下完就断了: {
+        readonly en: "the connection ended before the download finished";
+    };
+    readonly 没有可用的下载地址: {
+        readonly en: "no download address available";
     };
     readonly "\u4E0B\u8F7D\u4E2D {pct}%": {
         readonly en: "Downloading {pct}%";

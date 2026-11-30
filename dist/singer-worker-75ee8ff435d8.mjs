@@ -2259,7 +2259,13 @@ var S = {
   "\u4E50\u5668\u97F3\u8272\u5E93\u88AB\u4F60\u5220\u4E86": { en: "The instrument library was deleted by you" },
   "\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927": { en: "Larger than the catalog says" },
   "{s} \u79D2\u6CA1\u6709\u8FDB\u5C55": { en: "no progress for {s} s" },
-  "{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B": { en: "{host}: {why}; switching to {next} and starting over" },
+  "{host} {why}\uFF0C\u6362\u6210 {next}": { en: "{host}: {why}; switching to {next}" },
+  "{host} {why}": { en: "{host}: {why}" },
+  "{host} \u6709\u70B9\u6162\uFF0C\u540C\u65F6\u4ECE {next} \u4E0B": { en: "{host} is a bit slow; also downloading from {next}" },
+  "{host} \u592A\u6162\uFF08{speed}\uFF09\uFF0C\u6362\u6210 {next}": { en: "{host} is too slow ({speed}); switching to {next}" },
+  "\u6B63\u5728\u4ECE {list} \u4E0B": { en: "Downloading from {list}" },
+  "\u6CA1\u4E0B\u5B8C\u5C31\u65AD\u4E86": { en: "the connection ended before the download finished" },
+  "\u6CA1\u6709\u53EF\u7528\u7684\u4E0B\u8F7D\u5730\u5740": { en: "no download address available" },
   "\u4E0B\u8F7D\u4E2D {pct}%": { en: "Downloading {pct}%" },
   "\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09": { en: "Wrong size ({o} \u2260 {bytes})" },
   "\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83": { en: "Content differs from the hash pinned in the catalog (sha256 {p}\u2026 \u2260 {p2}\u2026), so it wasn't used" },
@@ -10972,4 +10978,4 @@ self.onmessage = async (ev) => {
    * Licensed under the MIT License.
    *)
 */
-//# sourceMappingURL=singer-worker-30fe889b2e45.mjs.map
+//# sourceMappingURL=singer-worker-75ee8ff435d8.mjs.map

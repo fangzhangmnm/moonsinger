@@ -5832,7 +5832,13 @@ var S = {
   "\u4E50\u5668\u97F3\u8272\u5E93\u88AB\u4F60\u5220\u4E86": { en: "The instrument library was deleted by you" },
   "\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927": { en: "Larger than the catalog says" },
   "{s} \u79D2\u6CA1\u6709\u8FDB\u5C55": { en: "no progress for {s} s" },
-  "{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B": { en: "{host}: {why}; switching to {next} and starting over" },
+  "{host} {why}\uFF0C\u6362\u6210 {next}": { en: "{host}: {why}; switching to {next}" },
+  "{host} {why}": { en: "{host}: {why}" },
+  "{host} \u6709\u70B9\u6162\uFF0C\u540C\u65F6\u4ECE {next} \u4E0B": { en: "{host} is a bit slow; also downloading from {next}" },
+  "{host} \u592A\u6162\uFF08{speed}\uFF09\uFF0C\u6362\u6210 {next}": { en: "{host} is too slow ({speed}); switching to {next}" },
+  "\u6B63\u5728\u4ECE {list} \u4E0B": { en: "Downloading from {list}" },
+  "\u6CA1\u4E0B\u5B8C\u5C31\u65AD\u4E86": { en: "the connection ended before the download finished" },
+  "\u6CA1\u6709\u53EF\u7528\u7684\u4E0B\u8F7D\u5730\u5740": { en: "no download address available" },
   "\u4E0B\u8F7D\u4E2D {pct}%": { en: "Downloading {pct}%" },
   "\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09": { en: "Wrong size ({o} \u2260 {bytes})" },
   "\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83": { en: "Content differs from the hash pinned in the catalog (sha256 {p}\u2026 \u2260 {p2}\u2026), so it wasn't used" },
@@ -6496,7 +6502,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.18.4-2026-11-30";
+var APP_VERSION = "v0.18.5-2026-11-30";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -9176,8 +9182,8 @@ function flattenPart(song, partId, opts = {}) {
       const h2 = headLen(toks);
       out.push(...toks.slice(0, h2).map((t10) => ({ ...t10, id: id2-- })), ...toks.slice(h2));
     }
-    const pad4 = len - trackTicks(toks);
-    if (pad4 > 0) out.push({ kind: "rest", id: id2--, dur: pad4 });
+    const pad5 = len - trackTicks(toks);
+    if (pad5 > 0) out.push({ kind: "rest", id: id2--, dur: pad5 });
   });
   return { tokens: out, starts };
 }
@@ -11963,9 +11969,9 @@ function replaceSpan(tokens0, t02, src0, len, id0) {
   const have = trackLen(src);
   if (have > len) return { fail: "dur" };
   if (have < len) {
-    const pad4 = padRestsFlat(len - have, id2);
-    src.push(...pad4.toks);
-    id2 = pad4.id;
+    const pad5 = padRestsFlat(len - have, id2);
+    src.push(...pad5.toks);
+    id2 = pad5.id;
   }
   const t12 = t02 + len;
   let tokens = tokens0.slice();
@@ -13294,23 +13300,23 @@ function primInk(p2, sp2, measure, emit) {
       return;
   }
 }
-function flatten(pts, sp2, pad4, emit) {
+function flatten(pts, sp2, pad5, emit) {
   if (pts.length === 1) {
     const [x2, y2] = pts[0];
-    emit(x2 - pad4, x2 + pad4, y2 - pad4, y2 + pad4);
+    emit(x2 - pad5, x2 + pad5, y2 - pad5, y2 + pad5);
     return;
   }
   const cell2 = STEP * sp2;
   for (let i10 = 1; i10 < pts.length; i10++) {
     const [ax2, ay2] = pts[i10 - 1], [bx, by] = pts[i10];
     if (ay2 === by || ax2 === bx) {
-      emit(Math.min(ax2, bx) - pad4, Math.max(ax2, bx) + pad4, Math.min(ay2, by) - pad4, Math.max(ay2, by) + pad4);
+      emit(Math.min(ax2, bx) - pad5, Math.max(ax2, bx) + pad5, Math.min(ay2, by) - pad5, Math.max(ay2, by) + pad5);
       continue;
     }
     const n10 = Math.max(1, Math.ceil(Math.abs(bx - ax2) / cell2));
     for (let k2 = 0; k2 < n10; k2++) {
       const x0 = ax2 + (bx - ax2) * k2 / n10, x1 = ax2 + (bx - ax2) * (k2 + 1) / n10, y0 = ay2 + (by - ay2) * k2 / n10, y1 = ay2 + (by - ay2) * (k2 + 1) / n10;
-      emit(Math.min(x0, x1) - pad4, Math.max(x0, x1) + pad4, Math.min(y0, y1) - pad4, Math.max(y0, y1) + pad4);
+      emit(Math.min(x0, x1) - pad5, Math.max(x0, x1) + pad5, Math.min(y0, y1) - pad5, Math.max(y0, y1) + pad5);
     }
   }
 }
@@ -13496,8 +13502,8 @@ var MAX_CLIMB = 6;
 
 // src/render/frame/hints.ts
 var at = (k2, x2, y2) => ({ x0: k2.x0 + x2, x1: k2.x1 + x2, y0: k2.y0 + y2, y1: k2.y1 + y2 });
-var hit = (a10, b3, pad4) => a10.x0 < b3.x1 + pad4 && b3.x0 < a10.x1 + pad4 && a10.y0 < b3.y1 + pad4 && b3.y0 < a10.y1 + pad4;
-function placeHints(printed, hints, pad4 = 0) {
+var hit = (a10, b3, pad5) => a10.x0 < b3.x1 + pad5 && b3.x0 < a10.x1 + pad5 && a10.y0 < b3.y1 + pad5 && b3.y0 < a10.y1 + pad5;
+function placeHints(printed, hints, pad5 = 0) {
   const busy = [...printed], out = [];
   for (const h2 of hints) {
     if (!h2.tries.length) {
@@ -13507,7 +13513,7 @@ function placeHints(printed, hints, pad4 = 0) {
     let pick3 = h2.tries[h2.tries.length - 1], ok2 = false;
     const free = (t10) => {
       const k2 = at(h2.part.ink, t10.x, t10.y);
-      return !busy.some((b3) => hit(b3, k2, pad4));
+      return !busy.some((b3) => hit(b3, k2, pad5));
     };
     for (const t10 of h2.tries) if (free(t10)) {
       pick3 = t10;
@@ -15378,7 +15384,7 @@ function layPedals(c10) {
     const top = Math.max(nameH(which), P2(PEDAL.hook)) / P2(1);
     for (const [row2, it2] of byRow) c10.attach(row2, "pedal", () => {
       const subs2 = [{ taken: [...it2.taken], draws: [...it2.main] }];
-      const pad4 = P2(0.3), free = (tk2, a10, b3) => tk2.every(([x0, x1]) => b3 + pad4 <= x0 || a10 >= x1 + pad4);
+      const pad5 = P2(0.3), free = (tk2, a10, b3) => tk2.every(([x0, x1]) => b3 + pad5 <= x0 || a10 >= x1 + pad5);
       for (const g3 of [...it2.greys].sort((m2, k2) => m2.x0 - k2.x0)) {
         let k2 = 0;
         while (k2 < subs2.length && !free(subs2[k2].taken, g3.x0, g3.x1)) k2++;
@@ -17360,7 +17366,7 @@ function engrave(song, o10) {
       if (pl.ok || !lastResort) return;
       const t10 = lastResort(ws2[k2]);
       if (!t10) return;
-      const box = { x0: t10.x, x1: t10.x + ws2[k2], y0: t10.y - fs * 0.8, y1: t10.y + fs * 0.2 }, pad4 = P2(0.3), clash = (b3) => box.x0 < b3.x1 + pad4 && b3.x0 < box.x1 + pad4 && box.y0 < b3.y1 + pad4 && b3.y0 < box.y1 + pad4;
+      const box = { x0: t10.x, x1: t10.x + ws2[k2], y0: t10.y - fs * 0.8, y1: t10.y + fs * 0.2 }, pad5 = P2(0.3), clash = (b3) => box.x0 < b3.x1 + pad5 && b3.x0 < box.x1 + pad5 && box.y0 < b3.y1 + pad5 && b3.y0 < box.y1 + pad5;
       if (busy.some(clash) || taken2.some((b3, j2) => j2 !== k2 && clash(b3))) return;
       pl.x = t10.x;
       pl.y = t10.y;
@@ -19910,7 +19916,7 @@ var ScoreView = class {
       }
       const pageIx = (y2) => L2.pages.findIndex((pg) => y2 >= pg.top && y2 < pg.top + pg.h), here = L2.pages.length ? pageIx(L2.systems[h0.system].top) : -1;
       const barRows = here >= 0 ? rows.filter((r10) => pageIx(r10.top) === here) : rows;
-      const pad4 = L2.sp * 0.8, bt = Math.min(...barRows.map((r10) => r10.inkTop ?? r10.top)) - pad4, bb = Math.max(...barRows.map((r10) => r10.inkBottom ?? r10.bottom)) + pad4;
+      const pad5 = L2.sp * 0.8, bt = Math.min(...barRows.map((r10) => r10.inkTop ?? r10.top)) - pad5, bb = Math.max(...barRows.map((r10) => r10.inkBottom ?? r10.bottom)) + pad5;
       const key = `${p2.paperId}:${sys}:${Math.round(left)}`;
       if (key !== this.barKey) {
         this.barKey = key;
@@ -20943,9 +20949,9 @@ var ScoreView = class {
   dynHitAt(x2, y2, finger) {
     const L2 = this.layout;
     if (!L2) return null;
-    const pad4 = finger ? 6 / this.zoom : 0, inside = (b3, q2) => x2 >= b3.x - q2 && x2 <= b3.x + b3.w + q2 && y2 >= b3.y - q2 && y2 <= b3.y + b3.h + q2;
-    const hit2 = L2.dyns.find((b3) => inside(b3, pad4)) ?? null;
-    if (hit2 && pad4 > 0 && !inside(hit2, 0) && this.noteAt(x2, y2)) return null;
+    const pad5 = finger ? 6 / this.zoom : 0, inside = (b3, q2) => x2 >= b3.x - q2 && x2 <= b3.x + b3.w + q2 && y2 >= b3.y - q2 && y2 <= b3.y + b3.h + q2;
+    const hit2 = L2.dyns.find((b3) => inside(b3, pad5)) ?? null;
+    if (hit2 && pad5 > 0 && !inside(hit2, 0) && this.noteAt(x2, y2)) return null;
     return hit2;
   }
   /** 力度记号 / 渐强渐弱的小菜单：先把光标换到那条 track，再告诉宿主（开在记号下面）。 */
@@ -21070,7 +21076,7 @@ var ScoreView = class {
   headerHitAt(x2, y2, row2) {
     const L2 = this.layout;
     if (!L2) return null;
-    const pad4 = 1.2 * L2.sp, cands3 = [];
+    const pad5 = 1.2 * L2.sp, cands3 = [];
     if (this.rules.edit) {
       for (const c10 of L2.clefs) if (c10.system === row2 && c10.kind === "start") cands3.push({ kind: "clef", c: c10, b: c10 });
     }
@@ -21078,7 +21084,7 @@ var ScoreView = class {
       for (const m2 of L2.marks) if (m2.system === row2 && (m2.kind === "key" || m2.kind === "time")) cands3.push({ kind: "mark", m: m2, b: m2 });
     }
     if (!cands3.length) return null;
-    const x0 = Math.min(...cands3.map((k2) => k2.b.x)), x1 = Math.max(...cands3.map((k2) => k2.b.x + k2.b.w)), y0 = Math.min(...cands3.map((k2) => k2.b.y)) - pad4, y1 = Math.max(...cands3.map((k2) => k2.b.y + k2.b.h)) + pad4;
+    const x0 = Math.min(...cands3.map((k2) => k2.b.x)), x1 = Math.max(...cands3.map((k2) => k2.b.x + k2.b.w)), y0 = Math.min(...cands3.map((k2) => k2.b.y)) - pad5, y1 = Math.max(...cands3.map((k2) => k2.b.y + k2.b.h)) + pad5;
     if (x2 < x0 || x2 > x1 || y2 < y0 || y2 > y1) return null;
     let best = cands3[0], bd = Infinity;
     for (const k2 of cands3) {
@@ -21420,10 +21426,10 @@ var ScoreView = class {
   artAt(x2, y2, finger) {
     const L2 = this.layout;
     if (!L2 || !this.rules.edit || this.rules.lyrics) return null;
-    const pad4 = finger ? 6 / this.zoom : L2.sp * 0.15;
+    const pad5 = finger ? 6 / this.zoom : L2.sp * 0.15;
     let best = null, bd = Infinity;
     for (const a10 of this.artBoxes()) {
-      if (x2 < a10.x - pad4 || x2 > a10.x + a10.w + pad4 || y2 < a10.y - pad4 || y2 > a10.y + a10.h + pad4) continue;
+      if (x2 < a10.x - pad5 || x2 > a10.x + a10.w + pad5 || y2 < a10.y - pad5 || y2 > a10.y + a10.h + pad5) continue;
       const d3 = Math.hypot(x2 - (a10.x + a10.w / 2), y2 - (a10.y + a10.h / 2));
       if (d3 < bd) {
         bd = d3;
@@ -36104,7 +36110,7 @@ function createPadHost(padEl2, g3) {
     if (c10.k === "swell") g3.discloseArt(prev, c10.w === ">" ? "swellFade" : "swellGrow");
     if (c10.k === "dyn" || c10.k === "art" && c10.a === "fp") g3.discloseDynOverride(prev);
   }
-  const pad4 = new Pad(padEl2, {
+  const pad5 = new Pad(padEl2, {
     view: () => {
       const s10 = st2(), i10 = singleSel(s10), t10 = i10 >= 0 ? tr(s10)[i10] : null;
       return { acc: s10.input.acc, accMode: s10.input.accMode, one: i10 >= 0, hasSel: !!s10.sel, chord: t10?.kind === "note" ? allPitches(t10).map(midiOf) : [] };
@@ -36165,7 +36171,7 @@ function createPadHost(padEl2, g3) {
     hintRange: () => g3.hintRange(),
     onAutoBars: (on2) => {
       g3.autoBars.set(on2);
-      pad4.render();
+      pad5.render();
     },
     onHide: () => g3.showPad(false),
     onHalf: (down) => {
@@ -36176,7 +36182,7 @@ function createPadHost(padEl2, g3) {
     // 找人视图里也要能用：升降只改弹出来的音高，不碰谱
   });
   return {
-    pad: pad4,
+    pad: pad5,
     music,
     monoAccept,
     monoWrote,
@@ -36452,19 +36458,19 @@ var Sha256 = class {
       throw new Error("Sha256: hex() twice");
     const total = this.total;
     const padLen = (this.bufLen < 56 ? 56 - this.bufLen : 120 - this.bufLen) + 8;
-    const pad4 = new Uint8Array(padLen);
-    pad4[0] = 128;
+    const pad5 = new Uint8Array(padLen);
+    pad5[0] = 128;
     const bits2 = total * 8, hi = Math.floor(bits2 / 4294967296), lo2 = bits2 >>> 0, n10 = padLen;
-    pad4[n10 - 8] = hi >>> 24;
-    pad4[n10 - 7] = hi >>> 16;
-    pad4[n10 - 6] = hi >>> 8;
-    pad4[n10 - 5] = hi;
-    pad4[n10 - 4] = lo2 >>> 24;
-    pad4[n10 - 3] = lo2 >>> 16;
-    pad4[n10 - 2] = lo2 >>> 8;
-    pad4[n10 - 1] = lo2;
+    pad5[n10 - 8] = hi >>> 24;
+    pad5[n10 - 7] = hi >>> 16;
+    pad5[n10 - 6] = hi >>> 8;
+    pad5[n10 - 5] = hi;
+    pad5[n10 - 4] = lo2 >>> 24;
+    pad5[n10 - 3] = lo2 >>> 16;
+    pad5[n10 - 2] = lo2 >>> 8;
+    pad5[n10 - 1] = lo2;
     this.total -= padLen;
-    this.update(pad4);
+    this.update(pad5);
     this.done = true;
     return Array.from(this.h, (x2) => x2.toString(16).padStart(8, "0")).join("");
   }
@@ -36865,15 +36871,15 @@ function siteFile(name) {
   };
   switch (name) {
     case "singer-worker":
-      return pick3(() => "singer-worker-30fe889b2e45.mjs");
+      return pick3(() => "singer-worker-75ee8ff435d8.mjs");
     case "mp3-worker":
       return pick3(() => "mp3-worker-da08b4c8433f.mjs");
     case "studio-worklet":
       return pick3(() => "studio-worklet-3c8e50977d99.mjs");
     case "layout-worker":
-      return pick3(() => "layout-worker-25d80227b936.mjs");
+      return pick3(() => "layout-worker-412e0117a872.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-1c520adad8e2.mjs");
+      return pick3(() => "encode-worker-81e18f9b9c96.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -38208,8 +38214,8 @@ function subsetSf2(input, want) {
   }
   copy("shdr", nS2);
   const chunk = (id2, data) => {
-    const d3 = data instanceof Uint8Array ? data : Uint8Array.from(data), pad4 = d3.length & 1;
-    const r10 = new Uint8Array(8 + d3.length + pad4);
+    const d3 = data instanceof Uint8Array ? data : Uint8Array.from(data), pad5 = d3.length & 1;
+    const r10 = new Uint8Array(8 + d3.length + pad5);
     r10.set([...id2].map((c10) => c10.charCodeAt(0)), 0);
     new DataView(r10.buffer).setUint32(4, d3.length, true);
     r10.set(d3, 8);
@@ -38467,6 +38473,7 @@ function sf2VelocityCurve(input, bank, program) {
 // src/gm/sound-cache.ts
 var CACHE = "pwa-sounds";
 var keyOf = (sha256) => `${location.origin}/__pwa-sounds__/${sha256}`;
+var partPrefix = (sha256) => `${location.origin}/__pwa-sounds-partial__/${sha256}/`;
 var MEM_MAX = 2;
 var memory = /* @__PURE__ */ new Map();
 var hasCaches = () => typeof caches !== "undefined";
@@ -38511,6 +38518,7 @@ async function listCachedSounds() {
   try {
     const c10 = await caches.open(CACHE), keys = await c10.keys(), out = [];
     for (const k2 of keys) {
+      if (!k2.url.includes("/__pwa-sounds__/")) continue;
       const sha256 = k2.url.slice(k2.url.lastIndexOf("/") + 1), r10 = await c10.match(k2);
       out.push({ sha256, bytes: Number(r10?.headers.get("Content-Length") ?? 0) });
     }
@@ -38535,6 +38543,8 @@ async function forgetSound(sha256) {
     await (await caches.open(CACHE)).delete(keyOf(sha256));
   } catch {
   }
+  await soundPartials.clear(sha256).catch(() => {
+  });
 }
 var labels = /* @__PURE__ */ new Map();
 async function cachedSoundLabel(sha256) {
@@ -38570,9 +38580,334 @@ async function siteStorageEstimate() {
     return null;
   }
 }
+var soundPartials = {
+  async load(sha256, blocks) {
+    const out = /* @__PURE__ */ new Map();
+    if (!hasCaches()) return out;
+    const c10 = await caches.open(CACHE), pre = partPrefix(sha256);
+    for (const k2 of await c10.keys()) {
+      if (!k2.url.startsWith(pre)) continue;
+      const i10 = Number(k2.url.slice(pre.length));
+      if (!Number.isInteger(i10) || i10 < 0 || i10 >= blocks) continue;
+      const r10 = await c10.match(k2);
+      if (r10) out.set(i10, new Uint8Array(await r10.arrayBuffer()));
+    }
+    return out;
+  },
+  async save(sha256, i10, b3) {
+    if (!hasCaches()) return;
+    await (await caches.open(CACHE)).put(partPrefix(sha256) + i10, new Response(b3, { headers: { "Content-Type": "application/octet-stream" } }));
+  },
+  async clear(sha256) {
+    if (!hasCaches()) return;
+    const c10 = await caches.open(CACHE), pre = partPrefix(sha256);
+    for (const k2 of await c10.keys()) if (k2.url.startsWith(pre)) await c10.delete(k2);
+  }
+};
 
 // src/sources/sha256.ts
 var sha256Hex3 = async (b3) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b3))].map((x2) => x2.toString(16).padStart(2, "0")).join("");
+
+// src/sources/multi-download.ts
+var BLOCK_BYTES = 1 << 20;
+var PART_BYTES = 24 * 1024 * 1024;
+var hostOf = (u2) => {
+  try {
+    return new URL(u2).host;
+  } catch {
+    return u2;
+  }
+};
+var speed = (bps) => bps >= 1 << 20 ? `${(bps / (1 << 20)).toFixed(1)} MB/s` : `${Math.round(bps / 1024)} KB/s`;
+var pad3 = (i10) => String(i10).padStart(3, "0");
+function downloadMulti(o10) {
+  const B2 = o10.blockBytes ?? BLOCK_BYTES, hedgeMs = o10.hedgeMs ?? 8e3, slowMs = o10.slowMs ?? 6e4, maxActive = o10.maxActive ?? 2, tickMs = o10.tickMs ?? 1e3;
+  const n10 = Math.ceil(o10.bytes / B2), buf = new Uint8Array(o10.bytes), have = new Uint8Array(n10), got2 = new Float64Array(n10);
+  const owners = /* @__PURE__ */ new Map();
+  const workers = o10.bases.map((base2) => ({ base: base2, state: "idle", layout: null, mode: null, started: 0, samples: [], lastErr: "", reqs: /* @__PURE__ */ new Set() }));
+  const blockEnd = (i10) => Math.min(o10.bytes, (i10 + 1) * B2);
+  let finished = false, lastStart = 0, event = "", timer = null;
+  let resolve, reject;
+  const done2 = new Promise((ok2, fail) => {
+    resolve = ok2;
+    reject = fail;
+  });
+  const progress2 = () => {
+    let d3 = 0;
+    for (let i10 = 0; i10 < n10; i10++) d3 += have[i10] ? blockEnd(i10) - i10 * B2 : got2[i10];
+    o10.onProgress(d3);
+  };
+  const rate = (w2, now2 = Date.now()) => {
+    while (w2.samples.length && w2.samples[0].t < now2 - hedgeMs) w2.samples.shift();
+    let s10 = 0;
+    for (const x2 of w2.samples) s10 += x2.n;
+    return s10 / (Math.max(1, Math.min(hedgeMs, now2 - w2.started)) / 1e3);
+  };
+  const status = () => {
+    const act = workers.filter((w2) => w2.state === "active").map((w2) => `${hostOf(w2.base)} ${speed(rate(w2))}`).join("\u3001");
+    o10.onStatus?.((event ? event + "\uFF1B" : "") + (act ? _t("\u6B63\u5728\u4ECE {list} \u4E0B", { list: act }) : ""));
+  };
+  const finish2 = (err2) => {
+    if (finished) return;
+    finished = true;
+    if (timer !== null) clearInterval(timer);
+    for (const w2 of workers) for (const r10 of w2.reqs) {
+      r10.why = "stop";
+      r10.ac.abort();
+    }
+    if (err2) reject(err2);
+    else resolve(buf);
+  };
+  const commit = (i10, bytes) => {
+    if (have[i10]) return;
+    if (bytes) buf.set(bytes, i10 * B2);
+    have[i10] = 1;
+    for (const r10 of owners.get(i10) ?? []) {
+      r10.why = "lost";
+      r10.ac.abort();
+    }
+    owners.delete(i10);
+    void o10.partial?.save(o10.key, i10, buf.slice(i10 * B2, blockEnd(i10))).catch(() => {
+    });
+    progress2();
+    if (have.every((x2) => x2)) finish2();
+  };
+  const pick3 = (w2) => {
+    for (let i10 = 0; i10 < n10; i10++) if (!have[i10] && !owners.get(i10)?.size) return i10;
+    let best = -1, bestN = Infinity;
+    for (let i10 = 0; i10 < n10; i10++) {
+      const os2 = owners.get(i10);
+      if (have[i10] || !os2) continue;
+      if ([...os2].some((r10) => w2.reqs.has(r10))) continue;
+      if (os2.size < bestN) {
+        best = i10;
+        bestN = os2.size;
+      }
+    }
+    return best;
+  };
+  async function request(w2, url, block2, range2, onChunk) {
+    const r10 = { ac: new AbortController(), why: "", block: block2 };
+    w2.reqs.add(r10);
+    if (block2 >= 0) {
+      const s10 = owners.get(block2) ?? /* @__PURE__ */ new Set();
+      s10.add(r10);
+      owners.set(block2, s10);
+    }
+    let t10 = null;
+    const poke = () => {
+      if (t10 !== null) clearTimeout(t10);
+      t10 = setTimeout(() => {
+        r10.why = "stall";
+        r10.ac.abort();
+      }, o10.stallMs);
+    };
+    poke();
+    try {
+      const res = await fetch(url, { signal: r10.ac.signal, ...range2 ? { headers: { Range: `bytes=${range2[0]}-${range2[1] - 1}` } } : {} });
+      poke();
+      if (!res.ok) return res;
+      if (range2 && res.status !== 206) {
+        r10.ac.abort();
+        return "ignored-range";
+      }
+      const rd2 = res.body?.getReader();
+      if (!rd2) onChunk(new Uint8Array(await res.arrayBuffer()));
+      else for (; ; ) {
+        const { done: end, value } = await rd2.read();
+        if (end) break;
+        poke();
+        w2.samples.push({ t: Date.now(), n: value.length });
+        onChunk(value);
+      }
+      return "ok";
+    } catch (e10) {
+      if (r10.why === "stall") throw new StallError(o10.stallMs);
+      throw e10;
+    } finally {
+      if (t10 !== null) clearTimeout(t10);
+      w2.reqs.delete(r10);
+      if (block2 >= 0) {
+        owners.get(block2)?.delete(r10);
+        if (!owners.get(block2)?.size) owners.delete(block2);
+      }
+    }
+  }
+  const wasCancelled = (w2) => finished || w2.state !== "active";
+  async function fetchBlock(w2, i10) {
+    const a10 = i10 * B2, b3 = blockEnd(i10);
+    for (; ; ) {
+      const parts = w2.layout === "parts";
+      const p2 = Math.floor(a10 / PART_BYTES), url = parts ? `${w2.base}/${o10.file}.part-${pad3(p2)}` : `${w2.base}/${o10.file}`;
+      const range2 = parts ? [a10 - p2 * PART_BYTES, b3 - p2 * PART_BYTES] : [a10, b3];
+      const tmp = new Uint8Array(b3 - a10);
+      let at3 = 0;
+      const res = await request(w2, url, i10, range2, (c10) => {
+        if (at3 + c10.length > tmp.length) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
+        tmp.set(c10, at3);
+        at3 += c10.length;
+        got2[i10] = Math.max(got2[i10], at3);
+        progress2();
+      });
+      if (res === "ignored-range") return false;
+      if (res instanceof Response) {
+        if (res.status === 404 && w2.layout === null && o10.bytes > PART_BYTES) {
+          w2.layout = "parts";
+          continue;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+      if (at3 !== tmp.length) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: at3, bytes: tmp.length }));
+      w2.layout ??= "whole";
+      w2.mode = "range";
+      commit(i10, tmp);
+      return true;
+    }
+  }
+  async function streamAll(w2) {
+    const runFrom = async (url, from, to2) => {
+      let o22 = from;
+      const res = await request(w2, url, -1, null, (c10) => {
+        if (o22 + c10.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
+        buf.set(c10, o22);
+        const k0 = Math.floor(o22 / B2);
+        o22 += c10.length;
+        for (let k2 = k0; k2 < n10 && blockEnd(k2) <= o22; k2++) commit(k2, null);
+        if (o22 < to2) {
+          const k2 = Math.floor(o22 / B2);
+          got2[k2] = Math.max(got2[k2], o22 - k2 * B2);
+          progress2();
+        }
+        if (finished) throw new Error("done");
+      });
+      if (res instanceof Response) return res;
+      if (o22 !== to2) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o22 - from, bytes: to2 - from }));
+      return "ok";
+    };
+    if (w2.layout !== "parts") {
+      const r10 = await runFrom(`${w2.base}/${o10.file}`, 0, o10.bytes);
+      if (r10 === "ok") return;
+      if (!(r10.status === 404 && o10.bytes > PART_BYTES)) throw new Error(`HTTP ${r10.status}`);
+      w2.layout = "parts";
+    }
+    for (let p2 = 0; p2 * PART_BYTES < o10.bytes; p2++) {
+      const from = p2 * PART_BYTES, to2 = Math.min(o10.bytes, from + PART_BYTES);
+      let need = false;
+      for (let k2 = from / B2; k2 * B2 < to2; k2++) if (!have[k2]) need = true;
+      if (!need) continue;
+      const r10 = await runFrom(`${w2.base}/${o10.file}.part-${pad3(p2)}`, from, to2);
+      if (r10 !== "ok") throw new Error(`HTTP ${r10.status}`);
+      if (finished || wasCancelled(w2)) return;
+    }
+  }
+  async function lane(w2, first) {
+    while (!wasCancelled(w2)) {
+      if (w2.mode === "stream") {
+        if (first) await streamAll(w2);
+        return;
+      }
+      if (!first && w2.mode === null) {
+        await new Promise((r10) => setTimeout(r10, 50));
+        continue;
+      }
+      const i10 = pick3(w2);
+      if (i10 < 0) return;
+      let ok2;
+      try {
+        ok2 = await fetchBlock(w2, i10);
+      } catch (e10) {
+        if (wasCancelled(w2)) return;
+        if (e10.name === "AbortError" && have[i10]) continue;
+        if (e10 instanceof TypeError && w2.mode === null) ok2 = false;
+        else throw e10;
+      }
+      if (!ok2) {
+        if (w2.mode === "range") throw new Error("range");
+        w2.mode = "stream";
+        if (!first) return;
+      }
+    }
+  }
+  function start(w2) {
+    w2.state = "active";
+    w2.started = lastStart = Date.now();
+    w2.samples = [];
+    const lanes = [lane(w2, true), lane(w2, false)];
+    Promise.all(lanes).then(() => {
+      if (finished || w2.state !== "active") return;
+      if (w2.mode === "stream" && !have.every((x2) => x2)) kill(w2, new Error(_t("\u6CA1\u4E0B\u5B8C\u5C31\u65AD\u4E86")));
+    }, (e10) => {
+      if (!finished && w2.state === "active") kill(w2, e10);
+    });
+  }
+  const stop = (w2, to2) => {
+    w2.state = to2;
+    for (const r10 of w2.reqs) {
+      r10.why = "stop";
+      r10.ac.abort();
+    }
+  };
+  function next2() {
+    return workers.find((w2) => w2.state === "idle") ?? workers.find((w2) => w2.state === "standby");
+  }
+  function kill(w2, e10) {
+    w2.lastErr = e10.message;
+    stop(w2, "dead");
+    const nx2 = workers.filter((x2) => x2.state === "active").length < maxActive ? next2() : void 0;
+    event = nx2 ? _t("{host} {why}\uFF0C\u6362\u6210 {next}", { host: hostOf(w2.base), why: e10.message, next: hostOf(nx2.base) }) : _t("{host} {why}", { host: hostOf(w2.base), why: e10.message });
+    if (nx2) start(nx2);
+    if (!workers.some((x2) => x2.state === "active")) {
+      finish2(new Error(workers.map((x2) => `${x2.base}\uFF1A${x2.lastErr}`).join("\uFF1B")));
+      return;
+    }
+    status();
+  }
+  function tick() {
+    if (finished) return;
+    const now2 = Date.now(), act = workers.filter((w2) => w2.state === "active");
+    let missing = 0;
+    for (let i10 = 0; i10 < n10; i10++) if (!have[i10]) missing += blockEnd(i10) - i10 * B2 - got2[i10];
+    const total = act.reduce((s10, w2) => s10 + rate(w2, now2), 0), eta = total > 0 ? missing / total * 1e3 : Infinity;
+    if (now2 - lastStart >= hedgeMs && eta > slowMs) {
+      const idle = workers.find((w2) => w2.state === "idle");
+      if (act.length < maxActive && (idle ?? workers.find((w2) => w2.state === "standby"))) {
+        const nx2 = idle ?? workers.find((w2) => w2.state === "standby");
+        event = _t("{host} \u6709\u70B9\u6162\uFF0C\u540C\u65F6\u4ECE {next} \u4E0B", { host: act.map((w2) => hostOf(w2.base)).join("\u3001"), next: hostOf(nx2.base) });
+        start(nx2);
+      } else if (act.length >= maxActive && idle) {
+        const slow = act.reduce((a10, b3) => rate(a10, now2) <= rate(b3, now2) ? a10 : b3);
+        event = _t("{host} \u592A\u6162\uFF08{speed}\uFF09\uFF0C\u6362\u6210 {next}", { host: hostOf(slow.base), speed: speed(rate(slow, now2)), next: hostOf(idle.base) });
+        stop(slow, "standby");
+        start(idle);
+      }
+    }
+    status();
+  }
+  void (async () => {
+    if (o10.partial) {
+      try {
+        for (const [i10, b3] of await o10.partial.load(o10.key, n10)) if (i10 < n10 && b3.length === blockEnd(i10) - i10 * B2) {
+          buf.set(b3, i10 * B2);
+          have[i10] = 1;
+        }
+      } catch {
+      }
+    }
+    if (have.every((x2) => x2)) {
+      finish2();
+      return;
+    }
+    progress2();
+    if (!workers.length) {
+      finish2(new Error(_t("\u6CA1\u6709\u53EF\u7528\u7684\u4E0B\u8F7D\u5730\u5740")));
+      return;
+    }
+    start(workers[0]);
+    timer = setInterval(tick, tickMs);
+    status();
+  })();
+  return done2;
+}
 
 // src/sources/removed.ts
 var removedWhy = (lib) => lib === "voice" ? _t("\u5C0F\u6708\u76F8\u88AB\u4F60\u5220\u4E86") : _t("\u4E50\u5668\u97F3\u8272\u5E93\u88AB\u4F60\u5220\u4E86");
@@ -38586,59 +38921,7 @@ var LibRemovedError = class extends Error {
 };
 
 // src/sources/sounds.ts
-var hostOf = (u2) => {
-  try {
-    return new URL(u2).host;
-  } catch {
-    return u2;
-  }
-};
-var PART_BYTES = 24 * 1024 * 1024;
-async function fetchFromMirror(base2, file, bytes, onProgress, stallMs = STALL_MS) {
-  const out = new Uint8Array(bytes);
-  try {
-    await streamInto(`${base2}/${file}`, out, 0, bytes, onProgress, stallMs);
-    return out;
-  } catch (whole) {
-    if (bytes <= PART_BYTES || whole instanceof StallError) throw whole;
-    let o10 = 0;
-    for (let i10 = 0; o10 < bytes; i10++) o10 = await streamInto(`${base2}/${file}.part-${String(i10).padStart(3, "0")}`, out, o10, Math.min(bytes, o10 + PART_BYTES), onProgress, stallMs);
-    return out;
-  }
-}
 var STALL_MS = 2e4;
-async function streamInto(url, out, from, to2, onProgress, stallMs) {
-  const w2 = stallWatch(stallMs);
-  try {
-    const res = await fetch(url, { signal: w2.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    w2.poke();
-    let o10 = from;
-    const rd2 = res.body?.getReader();
-    if (!rd2) {
-      const b3 = new Uint8Array(await res.arrayBuffer());
-      if (from + b3.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
-      out.set(b3, from);
-      o10 = from + b3.length;
-      onProgress(o10);
-    } else for (; ; ) {
-      const { done: done2, value } = await rd2.read();
-      if (done2) break;
-      w2.poke();
-      if (o10 + value.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
-      out.set(value, o10);
-      o10 += value.length;
-      onProgress(o10);
-    }
-    if (o10 !== to2) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o10 - from, bytes: to2 - from }));
-    return o10;
-  } catch (e10) {
-    if (w2.fired) throw new StallError(stallMs);
-    throw e10;
-  } finally {
-    w2.stop();
-  }
-}
 function createSoundSources(o10) {
   let source = SOUNDS_SOURCE_DEFAULT;
   const bases = () => [.../* @__PURE__ */ new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];
@@ -38666,43 +38949,67 @@ function createSoundSources(o10) {
     return job.p;
   }
   async function fetchShared(e10, report) {
-    let last2 = "", pct2 = 0;
-    const sameSite = bases()[0], stallMs = o10.stallMs ?? STALL_MS;
+    const stallMs = o10.stallMs ?? STALL_MS, partial = o10.partial === void 0 ? soundPartials : o10.partial ?? void 0;
+    let pct2 = -1, note3 = "";
     const onProgress = (d3) => {
       report(d3);
-      pct2 = Math.min(100, Math.round(d3 / e10.bytes * 100));
-      o10.downloading?.(e10, pct2);
+      const p2 = Math.min(100, Math.round(d3 / e10.bytes * 100));
+      if (p2 !== pct2) {
+        pct2 = p2;
+        o10.downloading?.(e10, pct2, note3 || void 0);
+      }
     };
     o10.downloading?.(e10, 0);
     try {
-      return await fetchNet();
+      let all = bases(), lastFolder = "";
+      if (resourcesInFolder()) {
+        try {
+          return await verified(await getBytes(`pwa-sounds/${e10.file}`, { onProgress }));
+        } catch (err2) {
+          lastFolder = `${all[0]}\uFF1A${err2.message}`;
+          all = all.slice(1);
+        }
+      }
+      let out;
+      try {
+        out = await downloadMulti({
+          bases: all,
+          file: e10.file,
+          bytes: e10.bytes,
+          key: e10.sha256,
+          onProgress,
+          partial,
+          stallMs,
+          hedgeMs: o10.hedgeMs,
+          slowMs: o10.slowMs,
+          blockBytes: o10.blockBytes,
+          tickMs: o10.tickMs,
+          onStatus: (line2) => {
+            note3 = line2;
+            o10.downloading?.(e10, Math.max(0, pct2), line2 || void 0);
+          }
+        });
+      } catch (err2) {
+        throw new Error(_t("\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002", { name: e10.name, p: bases().join("\u3001"), last: [lastFolder, err2.message].filter(Boolean).join("\uFF1B") }));
+      }
+      try {
+        return await verified(out);
+      } catch (err2) {
+        await partial?.clear(e10.sha256).catch(() => {
+        });
+        throw err2;
+      }
     } finally {
       o10.downloading?.(e10, null);
     }
-    async function fetchNet() {
-      const all = bases();
-      for (const [i10, base2] of all.entries()) {
-        try {
-          let out, o11;
-          if (base2 === sameSite) {
-            out = await getBytes(`pwa-sounds/${e10.file}`, { onProgress: (d3) => onProgress(d3), stallMs });
-            o11 = out.length;
-          } else {
-            out = await fetchFromMirror(base2, e10.file, e10.bytes, onProgress, stallMs);
-            o11 = out.length;
-          }
-          if (o11 !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o11, bytes: e10.bytes }));
-          const got2 = await sha256Hex3(out);
-          if (got2 !== e10.sha256) throw new Error(_t("\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83", { p: got2.slice(0, 12), p2: e10.sha256.slice(0, 12) }));
-          await rememberSound(e10.sha256, out, true);
-          return out;
-        } catch (err2) {
-          last2 = `${base2}\uFF1A${err2.message}`;
-          const next2 = all[i10 + 1];
-          if (err2 instanceof StallError && next2) o10.downloading?.(e10, 0, _t("{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B", { host: hostOf(base2), why: err2.message, next: hostOf(next2) }));
-        }
-      }
-      throw new Error(_t("\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002", { name: e10.name, p: bases().join("\u3001"), last: last2 }));
+    async function verified(out) {
+      if (out.length !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: out.length, bytes: e10.bytes }));
+      const got2 = await sha256Hex3(out);
+      if (got2 !== e10.sha256) throw new Error(_t("\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83", { p: got2.slice(0, 12), p2: e10.sha256.slice(0, 12) }));
+      await rememberSound(e10.sha256, out, true);
+      await partial?.clear(e10.sha256).catch(() => {
+      });
+      return out;
     }
   }
   async function resolveGmBytes(g3) {
@@ -48657,16 +48964,16 @@ ${tg2.fx}`);
     if (this.full || el2.hidden || sideDocked(el2.closest("#stage"))) return;
     const box = el2.querySelector(".studio-strips"), card = box?.querySelector(".strip");
     if (!box || !card) return;
-    const cs2 = getComputedStyle(box), gap = parseFloat(cs2.rowGap) || 0, pad4 = (parseFloat(cs2.paddingTop) || 0) + (parseFloat(cs2.paddingBottom) || 0);
+    const cs2 = getComputedStyle(box), gap = parseFloat(cs2.rowGap) || 0, pad5 = (parseFloat(cs2.paddingTop) || 0) + (parseFloat(cs2.paddingBottom) || 0);
     const head = [...el2.children].filter((c10) => c10 !== box && !c10.hidden).reduce((n11, c10) => n11 + c10.getBoundingClientRect().height, 0);
     const H3 = card.getBoundingClientRect().height, cols = cs2.gridTemplateColumns.split(" ").filter(Boolean).length || 1, rows = Math.ceil(box.querySelectorAll(".strip").length / cols);
-    const rowsFor2 = (h2) => Math.max(1, Math.floor((h2 - head - pad4 + gap) / (H3 + gap)));
+    const rowsFor2 = (h2) => Math.max(1, Math.floor((h2 - head - pad5 + gap) / (H3 + gap)));
     const stageH = el2.closest("#stage")?.clientHeight ?? innerHeight;
     this.capRows = rowsFor2(stageH - SCORE_SLIVER);
     const pref = this.host.rowsPref?.() ?? "auto", want = pref === "auto" ? Math.min(rowsFor2(innerHeight * 0.5), this.capRows) : Math.min(pref, this.capRows);
     const n10 = Math.min(rows, want);
     this.shownRows = want;
-    el2.style.maxHeight = `${Math.ceil(head + pad4 + n10 * H3 + (n10 - 1) * gap + 2)}px`;
+    el2.style.maxHeight = `${Math.ceil(head + pad5 + n10 * H3 + (n10 - 1) * gap + 2)}px`;
     this.syncRowsCtl();
   }
   /** 底座贴底 ↔ 贴右边翻了（main.ts syncDock）：重新按整排对齐 / 放开。 */
@@ -48717,7 +49024,7 @@ ${tg2.fx}`);
 
 // src/core/version.ts
 var CORE_VERSION = "0.2.5";
-var CORE_HASH = true ? "ac70a87132f3c884" : "dev";
+var CORE_HASH = true ? "a0dfd4b70b8101a4" : "dev";
 var coreInfo = () => ({ version: CORE_VERSION, hash: CORE_HASH });
 
 // src/ui/md-lite.ts
@@ -48815,8 +49122,8 @@ function previewSvg(notation, measure) {
   if (!s02) return toSvg(L2);
   const staffX = L2.prims.filter((q2) => q2.t === "line" && /(^|\s)staff(\s|$)/.test(q2.cls ?? "")).map((q2) => q2.t === "line" ? Math.min(q2.x1, q2.x2) : 0);
   const inkX = L2.prims.filter((q2) => (q2.t === "glyph" || q2.t === "text") && !/part-name/.test(q2.cls ?? "") && (q2.t !== "text" || q2.s)).map((q2) => q2.t === "glyph" || q2.t === "text" ? q2.x : 0);
-  const pad4 = 2, x0 = (staffX.length ? Math.min(...staffX) : Math.min(...inkX) - PREVIEW_SP * 0.6) - pad4, x1 = (s02.x1 ?? L2.width) + pad4;
-  const y0 = (s02.inkTop ?? s02.top) - pad4, y1 = (s02.inkBottom ?? s02.bottom) + pad4;
+  const pad5 = 2, x0 = (staffX.length ? Math.min(...staffX) : Math.min(...inkX) - PREVIEW_SP * 0.6) - pad5, x1 = (s02.x1 ?? L2.width) + pad5;
+  const y0 = (s02.inkTop ?? s02.top) - pad5, y1 = (s02.inkBottom ?? s02.bottom) + pad5;
   const k2 = Math.min(1, PREVIEW_W / (x1 - x0), PREVIEW_H / (y1 - y0)), vw = PREVIEW_W / k2, vh = PREVIEW_H / k2;
   const vx = (x0 + x1) / 2 - vw / 2, vy = (y0 + y1) / 2 - vh / 2;
   return toSvg(L2).replace(/ width="[^"]*" height="[^"]*" viewBox="[^"]*"/, ` width="${PREVIEW_W}" height="${PREVIEW_H}" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" data-k="${k2.toFixed(3)}"`);
@@ -62610,8 +62917,8 @@ var SelBar = class {
 function needW(b3) {
   const r10 = document.createRange();
   r10.selectNodeContents(b3);
-  const cs2 = getComputedStyle(b3), pad4 = (k2) => parseFloat(cs2.getPropertyValue(k2)) || 0;
-  return r10.getBoundingClientRect().width + pad4("padding-left") + pad4("padding-right") + pad4("border-left-width") + pad4("border-right-width");
+  const cs2 = getComputedStyle(b3), pad5 = (k2) => parseFloat(cs2.getPropertyValue(k2)) || 0;
+  return r10.getBoundingClientRect().width + pad5("padding-left") + pad5("padding-right") + pad5("border-left-width") + pad5("border-right-width");
 }
 function overflows(b3) {
   const r10 = document.createRange();
@@ -64078,7 +64385,7 @@ function previewEdited() {
 var keyTok = (s10, i10, code) => {
   const t10 = tr(s10)[i10];
   soundTok(s10, i10, `key${code}`);
-  if (t10?.kind === "note" && t10.pitch) pad3.showDown(midiOf(t10.pitch), `key${code}`);
+  if (t10?.kind === "note" && t10.pitch) pad4.showDown(midiOf(t10.pitch), `key${code}`);
 };
 function writeAndLocate(write, gesture) {
   const n10 = write(D3.st);
@@ -64272,7 +64579,7 @@ function setHalf(next2) {
     if (d3 <= Math.max(WHOLE, ...lenStepsAt(D3.st))) update(setLen(D3.st, d3));
   }
   half = next2;
-  pad3.showHalf(next2.mode);
+  pad4.showHalf(next2.mode);
 }
 function halfKey(down) {
   setHalf(down ? latchDown(half, performance.now(), 2) : latchUp(half));
@@ -64433,7 +64740,7 @@ var padHost = createPadHost(padEl, {
       if (half.mode === "once") {
         half = latchCancel(half);
         halfShifted = false;
-        pad3.showHalf(half.mode);
+        pad4.showHalf(half.mode);
       }
     },
     // 拨了旋钮 = 照拨的，取消「凑满一份」（不挪回一档：旋钮说了算）
@@ -64459,7 +64766,7 @@ var padHost = createPadHost(padEl, {
   openInsertOttavaMenu: (at3) => openInsertOttavaMenu(at3),
   showPad: (on2) => showPad(on2)
 });
-var pad3 = padHost.pad;
+var pad4 = padHost.pad;
 function inCAtCursor() {
   return lookOf(D3.st.song, lookCtx()).inCActive && !notationOfRole(curRole()).perc;
 }
@@ -64473,13 +64780,13 @@ function syncSongLook() {
   const inC = inCAtCursor();
   if (inC === shownInC) return;
   shownInC = inC;
-  pad3.render();
+  pad4.render();
   ghostSync();
 }
 function afterHabits() {
   view.render();
   syncSongLook();
-  pad3.render();
+  pad4.render();
   ui2.redraw();
 }
 function toggleImpro() {
@@ -64490,7 +64797,7 @@ function setImpro(on2) {
   impro = on2;
   syncPlug();
   if (on2) showPad(true);
-  pad3.render();
+  pad4.render();
   ghostHeld.clear();
   ghostSync();
 }
@@ -64510,7 +64817,7 @@ function lookNow(paperId, partId) {
 }
 function onLockRefused(_what) {
   view.render();
-  pad3.render();
+  pad4.render();
   drawInst();
   ui2.redraw();
   if (studio.isOpen) studio.show();
@@ -64591,7 +64898,7 @@ function paintNow() {
   }
   if (!view.paintedFor(D3.st)) span("view.render", () => view.renderAsync());
   syncSongLook();
-  span("pad.render", () => pad3.render());
+  span("pad.render", () => pad4.render());
   span("title", () => renderTitle());
   span("chrome", () => updateChrome());
   span("issues", () => refreshIssues());
@@ -64606,7 +64913,7 @@ function afterExtras(prev, next2, locus) {
   schedulePlaybackRefresh();
   schedulePrewarm();
   refreshIssues();
-  pad3.render();
+  pad4.render();
   drawInst();
   ui2.redraw();
   updateChrome();
@@ -64647,7 +64954,7 @@ function afterRestore(r10, verb, prev) {
       void prepareBank();
       view.render();
     }
-    pad3.render();
+    pad4.render();
   }
   revealPart(r10.st.at.part);
   if (r10.st !== prev.st) afterState(prev.st, r10.st, r10.st.at.paper !== prev.st.at.paper || r10.st.at.part !== prev.st.at.part, false);
@@ -64800,8 +65107,8 @@ function applyWorkspace() {
   const changed2 = padEl.hidden === padOn || stageEl.dataset.dock !== d3;
   stageEl.dataset.dock = d3;
   padEl.hidden = !padOn;
-  pad3.setSymbols(d3 === "symbols");
-  if (!padOn) pad3.clearHeld();
+  pad4.setSymbols(d3 === "symbols");
+  if (!padOn) pad4.clearHeld();
   if (d3 === "studio" && !studio.isOpen) {
     studio.show();
     void engine.ensure().then(() => {
@@ -65831,7 +66138,7 @@ function padHintRaw() {
   if (!catalogNow) {
     void loadCatalog().then((c10) => {
       catalogNow = c10;
-      pad3.render();
+      pad4.render();
     }).catch(() => {
     });
     return null;
@@ -65867,14 +66174,14 @@ async function setAudition(p2) {
     audition = null;
     auditionMute = true;
     auditionHint = null;
-    pad3.render();
+    pad4.render();
     sound.allOff();
     return;
   }
   auditionMute = false;
   if (p2?.kind === "sf2") {
     auditionHint = null;
-    pad3.render();
+    pad4.render();
     const f2 = ownFile;
     if (!f2) {
       audition = null;
@@ -65897,8 +66204,8 @@ async function setAudition(p2) {
   const cat2 = p2?.kind === "gs" ? catalogNow ??= await loadCatalog() : null;
   const sk2 = cat2 && p2?.kind === "gs" && p2.provider.note === void 0 ? sampleKeyOf(cat2, p2.provider.bank, p2.provider.program) : null;
   auditionHint = !p2 || sk2 ? null : p2.kind === "voice" ? TSUKUYOMI_RANGE : ((r10) => r10 ? { ...r10, who: conceptName(p2.concept.names) } : null)(rangeOf(p2.concept));
-  if (auditionHint) pad3.follow(auditionHint.lo, auditionHint.hi);
-  else pad3.render();
+  if (auditionHint) pad4.follow(auditionHint.lo, auditionHint.hi);
+  else pad4.render();
   if (!p2 || p2.kind === "voice") {
     audition = null;
     sound.allOff();
@@ -66304,8 +66611,8 @@ function openFinder() {
   ws.tryout = padLocked(ui2.page);
   showPad(finderPlayOnly());
   padEl.classList.add("is-locked");
-  pad3.clearHeld();
-  pad3.render();
+  pad4.clearHeld();
+  pad4.render();
   void finder.show({ playOnly: finderPlayOnly() });
   updateChrome();
 }
@@ -66330,7 +66637,7 @@ function closeFinder(back = ui2.page.k === "finder" && ui2.page.backToInst) {
     collapsedBeforeFinder = null;
   }
   applyWorkspace();
-  pad3.render();
+  pad4.render();
   scoreEl.hidden = false;
   void prepareBank();
   view.render();
@@ -67952,8 +68259,8 @@ function openInstPage() {
   ws.tryout = padLocked(ui2.page);
   showPad(true);
   padEl.classList.add("is-locked");
-  pad3.clearHeld();
-  pad3.render();
+  pad4.clearHeld();
+  pad4.render();
   drawInst();
   updateChrome();
   instEl.querySelector(".ip-body")?.scrollTo({ top: 0 });
@@ -67965,8 +68272,8 @@ function closeInstPage() {
   ws.tryout = false;
   applyWorkspace();
   padEl.classList.remove("is-locked");
-  pad3.clearHeld();
-  pad3.render();
+  pad4.clearHeld();
+  pad4.render();
   scoreEl.hidden = false;
   view.render();
   renderTitle();
@@ -68033,7 +68340,7 @@ var instPage = createInstSettings(instEl, {
     update(setFocus(D3.st, D3.st.at.paper, id2));
     sound.allOff();
     void prepareBank();
-    pad3.render();
+    pad4.render();
   },
   silence: () => sound.allOff(),
   back: () => closeInstPage(),
@@ -68052,7 +68359,7 @@ var deskNow = () => ({
   parts: Object.fromEntries(partView),
   mp3: mp3Quality,
   mode: ws.mode,
-  pad: { auto: D3.st.input.inputAuto, fifths: D3.st.input.inputFifths, scale: D3.st.input.inputScale, unit: padUnitName(D3.st.input.len), tuplet: D3.st.input.tuplet, low: pad3.rangeLow() },
+  pad: { auto: D3.st.input.inputAuto, fifths: D3.st.input.inputFifths, scale: D3.st.input.inputScale, unit: padUnitName(D3.st.input.len), tuplet: D3.st.input.tuplet, low: pad4.rangeLow() },
   ref: refHost.panel(),
   finder: finder.memo("song")
 });
@@ -68125,14 +68432,14 @@ function loadDocInner(song, o10) {
   }
   applyWorkspace();
   void refHost.apply(o10.references ?? {}, d3.ref);
-  pad3.setRangeLow(d3.pad.low);
+  pad4.setRangeLow(d3.pad.low);
   onSongSwitch();
   sound.allOff();
   void prepareBank();
   refreshIssues();
   view.forgetPin();
   view.render();
-  pad3.render();
+  pad4.render();
   renderTitle();
   updateChrome();
   if (D3.st.song.parts.some((p2) => performerOf(activeInstrument(D3.extras, p2.role)?.engine)?.sound === "chunks")) void singer.warm(models.bases(), BUDGET.speechDisk);
@@ -68756,7 +69063,7 @@ lock.onChange((locked) => {
   }
   applyWorkspace();
   view.render();
-  pad3.render();
+  pad4.render();
   drawInst();
   ui2.redraw();
   if (studio.isOpen) studio.show();
@@ -69756,14 +70063,14 @@ function run(a10, repeat, code) {
         if (turn) {
           if (turn.replaced) {
             sound.up(turn.replaced);
-            pad3.showUp(turn.replaced);
+            pad4.showUp(turn.replaced);
           }
           const c10 = { ...a10.cmd, mono: !canStack() }, n10 = apply(turn.base, c10, performance.now());
           if (n10 !== turn.base && inputGate.may(D3.st, n10)) {
             const t02 = tr(n10)[n10.caret - 1];
             if (t02?.kind === "note" && t02.pitch) {
               sound.down(t02.pitch, `key${code}`);
-              pad3.showDown(midiOf(t02.pitch), `key${code}`);
+              pad4.showDown(midiOf(t02.pitch), `key${code}`);
             }
             update(n10, turn.gesture);
             if (t02?.kind === "note" && t02.pitch) soundAfterWrite(D3.st, D3.st.caret - 1, `key${code}`, t02.pitch);
@@ -69967,13 +70274,13 @@ window.addEventListener("keyup", (e10) => {
   if (ghostHeld.delete(`key${e10.code}`)) ghostSync();
   if (isSoundKey(e10)) {
     sound.up(`key${e10.code}`);
-    pad3.showUp(`key${e10.code}`);
+    pad4.showUp(`key${e10.code}`);
   }
 });
 window.addEventListener("blur", () => {
   padHost.reset();
   sound.allOff();
-  pad3.clearHeld();
+  pad4.clearHeld();
   if (ghostHeld.size) {
     ghostHeld.clear();
     ghostSync();
@@ -69984,7 +70291,7 @@ document.addEventListener("visibilitychange", () => {
     feel.flush();
     padHost.reset();
     sound.allOff();
-    pad3.clearHeld();
+    pad4.clearHeld();
     if (ghostHeld.size) {
       ghostHeld.clear();
       ghostSync();
@@ -70145,7 +70452,7 @@ await document.fonts.load(`40px Bravura`).catch(() => void 0);
 }
 bootReady = true;
 view.render();
-pad3.render();
+pad4.render();
 renderTitle();
 chromeReady = true;
 applyWorkspace();
@@ -70242,4 +70549,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-779398f18f17.mjs.map
+//# sourceMappingURL=moonsinger-3d0fa3873de5.mjs.map
