@@ -6492,7 +6492,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.18.0-2026-11-29";
+var APP_VERSION = "v0.18.1-2026-11-29";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -36835,7 +36835,7 @@ function siteFile(name) {
     case "layout-worker":
       return pick3(() => "layout-worker-cd736c88a5f7.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-e25471847f7f.mjs");
+      return pick3(() => "encode-worker-d12230122925.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -65508,7 +65508,7 @@ window.__moonsinger = {
     return toLabScore(tokens, activeHum(D3.extras, curRole()), songLangOf(tokens, activeHum(D3.extras, curRole())), map, ((c10) => c10?.ok ? c10.spec.sing : {})(perfSpecOf(D3.extras, curRole())));
   },
   state: () => D3.st,
-  cssHash: "3fbfe504d6ba",
+  cssHash: "2e946d9f7dbf",
   extras: () => D3.extras,
   setEmbedSoftLimit: (n10) => {
     embedSoftLimit = n10;
@@ -70093,4 +70093,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-6524291e5941.mjs.map
+//# sourceMappingURL=moonsinger-d13b8bfaa21d.mjs.map

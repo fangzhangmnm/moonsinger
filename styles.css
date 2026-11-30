@@ -155,6 +155,7 @@ body:not(.print-look) .staff-svg text.note.in-span { fill: var(--accent); }   /*
 .staff-svg path.tie.ghost { fill: none; }
 body:not(.print-look) .staff-svg .cur { fill: var(--accent); stroke: var(--accent); }
 .staff-svg path.tie.cur { fill: none; }
+.staff-svg path.tab-ring.cur { fill: none; }   /* 六线谱二分 / 全音符的圈：写字头的 .cur 只描边不填（填了 = 实心圈盖住品位数字） */
 .staff-svg line.caret { stroke: var(--accent); }
 /* 光标 / 选区带不进排版（W-17 第 1 刀，2026-10-15）：score-view 在 ink 层画；写字头的蓝 / 选中 / 强调色按 data-tok 开关 class */
 .ink-caret { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
