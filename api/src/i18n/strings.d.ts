@@ -6742,6 +6742,15 @@ export declare const S: {
     readonly 比目录里说的大: {
         readonly en: "Larger than the catalog says";
     };
+    readonly "{s} \u79D2\u6CA1\u6709\u8FDB\u5C55": {
+        readonly en: "no progress for {s} s";
+    };
+    readonly "{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B": {
+        readonly en: "{host}: {why}; switching to {next} and starting over";
+    };
+    readonly "\u4E0B\u8F7D\u4E2D {pct}%": {
+        readonly en: "Downloading {pct}%";
+    };
     readonly "\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09": {
         readonly en: "Wrong size ({o} ≠ {bytes})";
     };

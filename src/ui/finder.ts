@@ -135,6 +135,13 @@ export class Finder {
     this.unstash();
     if (this.isOpen && this.cat) { setDropdown(this.el.querySelector<HTMLElement>(".finder-sort")!, { value: this.mode }); this.render(); this.el.querySelector<HTMLElement>(".finder-list")!.scrollTop = this.scrollY; this.markJump(); }
   }
+  /** 点了「选这个」、还没换上的那一行（key）+ 音源库正在下载的百分比（null = 没在下）：那一行的按钮写「下载中 N%」（v0.18.4；user 11-30「「选这个」按钮上直接显示「下载中 37%」」）。 */
+  private castKey: string | null = null; private dlPct: number | null = null;
+  setDownloadPct(pct: number | null): void { this.dlPct = pct; this.paintCast(); }
+  private castLabel(key: string): string { return key === this.castKey && this.dlPct !== null ? _t("下载中 {pct}%", { pct: this.dlPct }) : _t("选这个"); }
+  private paintCast(): void {
+    for (const b of this.el.querySelectorAll<HTMLElement>('[data-v="cast"]')) { const k = b.closest<HTMLElement>("[data-p]")?.dataset.p ?? "", t = this.castLabel(k); if (b.textContent !== t) b.textContent = t; b.classList.toggle("is-busy", t !== _t("选这个")); }
+  }
   /** 顶条「键盘」钮亮不亮（宿主在键盘开 / 关时告诉它）。 */
   setPadShown(on: boolean): void { this.el.querySelector(".finder-pad")?.classList.toggle("is-on", on); }
   async show(o: { playOnly?: boolean } = {}): Promise<void> {
@@ -202,7 +209,7 @@ export class Finder {
     if (v && btn) {
       const key = btn.closest<HTMLElement>("[data-p]")?.dataset.p ?? "", pick = this.pickOf(key); if (!pick) return;
       if (v === "play") { await this.host.playHead(pick); return; }
-      if (v === "cast") { await this.host.cast(pick); return; }
+      if (v === "cast") { this.castKey = key; this.paintCast(); try { await this.host.cast(pick); } finally { if (this.castKey === key) { this.castKey = null; this.paintCast(); } } return; }
       if (v === "trynew") { await this.host.tryNew?.(pick); return; }
     }
     if (prov) { const key = prov.dataset.p!; if (this.selected !== key) { this.selected = key; if (key.startsWith("sf2|")) this.renderPinned(`.prov[data-p="${CSS.escape(key)}"]`); else this.renderAnchored(rowOf(prov)); await this.host.audition(this.pickOf(key)); } return; }
@@ -333,7 +340,7 @@ export class Finder {
   /** 一位能演的（一行）：名字 + 小字 + 「▶ 听开头」「选这个」。目录里的提供者和自己文件里的那几件共用（v0.16.37）。 */
   private provHtml(key: string, label: string, note: string, playable: boolean, sub = false): string {
     return `<div class="prov${this.selected === key ? " is-on" : ""}${sub ? " sub" : ""}" data-p="${esc(key)}"><div class="prov-l"><b>${sub ? `<span class="prov-tag">${_t("顶替")}</span>` : ""}${label}</b>${note ? `<small>${note}</small>` : ""}</div>` +
-      `<div class="prov-b">${playable ? `<button class="btn" data-v="play" title="${_t("用它放这条声部的开头")}">${_t("▶ 听开头")}</button>` : ""}${this.playOnly || !this.host.tryNew || !this.host.canTryNew?.() ? "" : `<button class="btn prov-try" data-v="trynew" title="${_t("先不换：加一个新声部放它，开「弹」看着谱弹着试（台上这位不动）")}" aria-label="${_t("加成新声部试试")}">${_t("＋ 声部")}</button>`}${this.playOnly ? "" : `<button class="btn primary" data-v="cast" title="${_t("选它来演这个声部（目录不关，可以接着换）")}">${_t("选这个")}</button>`}</div></div>`;
+      `<div class="prov-b">${playable ? `<button class="btn" data-v="play" title="${_t("用它放这条声部的开头")}">${_t("▶ 听开头")}</button>` : ""}${this.playOnly || !this.host.tryNew || !this.host.canTryNew?.() ? "" : `<button class="btn prov-try" data-v="trynew" title="${_t("先不换：加一个新声部放它，开「弹」看着谱弹着试（台上这位不动）")}" aria-label="${_t("加成新声部试试")}">${_t("＋ 声部")}</button>`}${this.playOnly ? "" : `<button class="btn primary${this.castLabel(key) !== _t("选这个") ? " is-busy" : ""}" data-v="cast" title="${_t("选它来演这个声部（目录不关，可以接着换）")}">${this.castLabel(key)}</button>`}</div></div>`;
   }
   /** 打开的 .sf2 那一组（列表最上面；施工单 §4.3）：按 乐器 / 变体 / 鼓组 分小节，一件一行；点一行 = 试听，「选这个」= 换上。
    *  搜索框里有字 = 只列名字里有它的。组头的 × = 收起这一组（字节一起放掉）。 */

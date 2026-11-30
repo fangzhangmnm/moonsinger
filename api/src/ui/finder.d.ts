@@ -108,6 +108,12 @@ export declare class Finder {
     memo(ctx: FinderCtx): FinderMemo;
     /** 换歌 / 开机时放回（null = 新的：按年代、全收着、在顶上）。 */
     restore(ctx: FinderCtx, m: FinderMemo | null): void;
+    /** 点了「选这个」、还没换上的那一行（key）+ 音源库正在下载的百分比（null = 没在下）：那一行的按钮写「下载中 N%」（v0.18.4；user 11-30「「选这个」按钮上直接显示「下载中 37%」」）。 */
+    private castKey;
+    private dlPct;
+    setDownloadPct(pct: number | null): void;
+    private castLabel;
+    private paintCast;
     /** 顶条「键盘」钮亮不亮（宿主在键盘开 / 关时告诉它）。 */
     setPadShown(on: boolean): void;
     show(o?: {

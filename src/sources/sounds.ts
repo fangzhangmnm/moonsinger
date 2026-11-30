@@ -7,7 +7,7 @@ import { cachedSound, rememberSound } from "../gm/sound-cache.ts";
 import { subsetSf2 } from "../gm/sf2-subset.ts";
 import type { GmCandidate } from "../format/project.ts";
 import { sha256Hex } from "./sha256.ts";
-import { getBytes } from "../resources.ts";
+import { getBytes, stallWatch, StallError } from "../resources.ts";
 import { LibRemovedError } from "./removed.ts";
 
 export interface SoundSources {
@@ -23,64 +23,89 @@ export interface SoundSources {
   session: { keep(sha256: string, bytes: Uint8Array): void; drop(sha256: string): void; has(sha256: string): boolean; get(sha256: string): Uint8Array | undefined };
 }
 
+const hostOf = (u: string): string => { try { return new URL(u).host; } catch { return u; } };
 /** 音源镜像的切片大小（pwa-sounds README：超过它的文件在有单文件上限的镜像上切成 .part-NNN）。 */
 const PART_BYTES = 24 * 1024 * 1024;
 /** 从一个镜像拿一个文件（正好 bytes 字节）：先要整个文件；拿不到再按「切片」约定拼：<文件>.part-000、.part-001…，每片 PART_BYTES，
  *  按序接上就是原文件（腾讯云 EdgeOne 镜像单文件有上限，超过 24 MiB 的在那边是切开放的；pwa-sounds README。added by Claude Opus 5.5 2026-11-28）。
  *  调用方照样核整文件 sha256，所以切不切对信任没影响。 */
-export async function fetchFromMirror(base: string, file: string, bytes: number, onProgress: (done: number) => void): Promise<Uint8Array> {
+export async function fetchFromMirror(base: string, file: string, bytes: number, onProgress: (done: number) => void, stallMs = STALL_MS): Promise<Uint8Array> {
   const out = new Uint8Array(bytes);
-  try { await streamInto(`${base}/${file}`, out, 0, bytes, onProgress); return out; }
+  try { await streamInto(`${base}/${file}`, out, 0, bytes, onProgress, stallMs); return out; }
   catch (whole) {
-    if (bytes <= PART_BYTES) throw whole;
+    if (bytes <= PART_BYTES || whole instanceof StallError) throw whole;   // 卡住了 = 这个地址不行，不再试切片（直接换下一个地址）
     let o = 0;
-    for (let i = 0; o < bytes; i++) o = await streamInto(`${base}/${file}.part-${String(i).padStart(3, "0")}`, out, o, Math.min(bytes, o + PART_BYTES), onProgress);
+    for (let i = 0; o < bytes; i++) o = await streamInto(`${base}/${file}.part-${String(i).padStart(3, "0")}`, out, o, Math.min(bytes, o + PART_BYTES), onProgress, stallMs);
     return out;
   }
 }
-/** 把一个地址的字节流式写进 out[from, to)；长度必须正好 to - from。返回 to。 */
-async function streamInto(url: string, out: Uint8Array, from: number, to: number, onProgress: (done: number) => void): Promise<number> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  let o = from;
-  const rd = res.body?.getReader();
-  if (!rd) { const b = new Uint8Array(await res.arrayBuffer()); if (from + b.length > to) throw new Error(_t("比目录里说的大")); out.set(b, from); o = from + b.length; onProgress(o); }
-  else for (;;) { const { done, value } = await rd.read(); if (done) break; if (o + value.length > to) throw new Error(_t("比目录里说的大")); out.set(value, o); o += value.length; onProgress(o); }
-  if (o !== to) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o: o - from, bytes: to - from }));
-  return o;
+/** 下载这么久一个字节都没来 = 这个地址放弃、换下一个（v0.18.4；user 11-30「长时间没有进展就换下一个下载地址，并显示提示」）。 */
+export const STALL_MS = 20_000;
+/** 把一个地址的字节流式写进 out[from, to)；长度必须正好 to - from。返回 to。stallMs 毫秒没有新字节 = 抛 StallError。 */
+async function streamInto(url: string, out: Uint8Array, from: number, to: number, onProgress: (done: number) => void, stallMs: number): Promise<number> {
+  const w = stallWatch(stallMs);
+  try {
+    const res = await fetch(url, { signal: w.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    w.poke();
+    let o = from;
+    const rd = res.body?.getReader();
+    if (!rd) { const b = new Uint8Array(await res.arrayBuffer()); if (from + b.length > to) throw new Error(_t("比目录里说的大")); out.set(b, from); o = from + b.length; onProgress(o); }
+    else for (;;) { const { done, value } = await rd.read(); if (done) break; w.poke(); if (o + value.length > to) throw new Error(_t("比目录里说的大")); out.set(value, o); o += value.length; onProgress(o); }
+    if (o !== to) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o: o - from, bytes: to - from }));
+    return o;
+  } catch (e) { if (w.fired) throw new StallError(stallMs); throw e; }
+  finally { w.stop(); }
 }
 
 export function createSoundSources(o: { progress(msg: string): void; /** 报错里提到的「谁」：光标所在声部的名字（原来的措辞）。 */ roleLabel(): string;
   /** 这个音源库条目被人在设置里删了（v0.17.25）：解析链自动去拿整包那一步不下载、报「被删了」。人自己点的 fetchSound 不拦（那就是装回来）。 */ removed?(entryId: string): boolean;
-  /** 真的要联网下载一个音源库文件时（设备上没有）：pct = 0–100 跟着走，null = 下完 / 失败（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）。宿主拿它明着说一行。 */ downloading?(e: SoundEntry, pct: number | null): void }): SoundSources {
+  /** 真的要联网下载一个音源库文件时（设备上没有）：pct = 0–100 跟着走，null = 下完 / 失败（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）。宿主拿它明着说一行。
+   *  note = 换地址时说一句为什么（v0.18.4：某个地址太久没进展，换下一个）。 */ downloading?(e: SoundEntry, pct: number | null, note?: string): void;
+  /** 测试用：卡住多久算卡住（毫秒）。 */ stallMs?: number }): SoundSources {
   // 音源库（pwa-sounds）同样一套：先找同源 pwa-sounds/，再用设置里的；只在这次打开里有效
   let source = SOUNDS_SOURCE_DEFAULT;
   const bases = () => [...new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];   // 最后是出厂的家族镜像（腾讯 → GitHub；2026-11-28）
   /** 弱引用解析到的子集（本次打开；subsetSha256 → 字节）。 */
   const session = new Map<string, Uint8Array>();
   /** 从音源库拿一个文件：逐个地址试，流式读（报进度），到手对目录里钉的 sha256（不对 = 不用、报出来）。 */
+  /** 正在下的（sha256 → 那一次下载 + 谁在等进度）：同一个文件同时只下一份，多点几次共用这一份（v0.18.4；user 11-30「每点一次都会再发一次下载请求」）。 */
+  const inflight = new Map<string, { p: Promise<Uint8Array>; listeners: Set<(done: number) => void>; done: number }>();
   async function fetchSound(e: SoundEntry, onProgress: (done: number) => void): Promise<Uint8Array> {
     const hit = await cachedSound(e.sha256); if (hit) return hit;   // 本次内存 / 持久缓存 `pwa-sounds`（user「可以缓存指定的包，不然没网的时候很麻烦」）
-    let last = "";
-    const sameSite = bases()[0], report = onProgress;
-    onProgress = (d) => { report(d); o.downloading?.(e, Math.min(100, Math.round((d / e.bytes) * 100))); };
+    const cur = inflight.get(e.sha256);
+    if (cur) { cur.listeners.add(onProgress); if (cur.done) onProgress(cur.done); try { return await cur.p; } finally { cur.listeners.delete(onProgress); } }
+    const job = { p: null as unknown as Promise<Uint8Array>, listeners: new Set([onProgress]), done: 0 };
+    job.p = fetchShared(e, (d) => { job.done = d; for (const f of job.listeners) f(d); }).finally(() => inflight.delete(e.sha256));
+    inflight.set(e.sha256, job);
+    return job.p;
+  }
+  async function fetchShared(e: SoundEntry, report: (done: number) => void): Promise<Uint8Array> {
+    let last = "", pct = 0;
+    const sameSite = bases()[0], stallMs = o.stallMs ?? STALL_MS;
+    const onProgress = (d: number) => { report(d); pct = Math.min(100, Math.round((d / e.bytes) * 100)); o.downloading?.(e, pct); };
     o.downloading?.(e, 0);
     try { return await fetchNet(); } finally { o.downloading?.(e, null); }
     async function fetchNet(): Promise<Uint8Array> {
-    for (const base of bases()) {
+    const all = bases();
+    for (const [i, base] of all.entries()) {
       try {
         let out: Uint8Array, o: number;
         if (base === sameSite) {   // 同站点那一份 = resources.ts（官网 / itch = fetch；备用版 = 文件夹里的老实脚本；2026-11-03 家族工单 A）
-          out = await getBytes(`pwa-sounds/${e.file}`, { onProgress: (d) => onProgress(d) }); o = out.length;
+          out = await getBytes(`pwa-sounds/${e.file}`, { onProgress: (d) => onProgress(d), stallMs }); o = out.length;
         } else {
-          out = await fetchFromMirror(base, e.file, e.bytes, onProgress); o = out.length;
+          out = await fetchFromMirror(base, e.file, e.bytes, onProgress, stallMs); o = out.length;
         }
         if (o !== e.bytes) throw new Error(_t("大小不对（{o} ≠ {bytes}）", { o, bytes: e.bytes }));
         const got = await sha256Hex(out);
         if (got !== e.sha256) throw new Error(_t("内容和目录里钉的不一样（sha256 {p}… ≠ {p2}…），没有用它", { p: got.slice(0, 12), p2: e.sha256.slice(0, 12) }));
         await rememberSound(e.sha256, out, true);   // 核过了才留；第一次下载就留在设备上（user「每次加乐器都会重新下一下GS」）
         return out;
-      } catch (err) { last = `${base}：${(err as Error).message}`; }
+      } catch (err) {
+        last = `${base}：${(err as Error).message}`;
+        const next = all[i + 1];   // 卡住了换下一个地址 = 明着说一句（下一个从头下，百分比回到 0）
+        if (err instanceof StallError && next) o.downloading?.(e, 0, _t("{host} {why}，换成 {next} 重新下", { host: hostOf(base), why: err.message, next: hostOf(next) }));
+      }
     }
     throw new Error(_t("「{name}」拿不到（试过 {p}）。最后一次：{last}。可以在设置里换音源库来源，或从本机 .sf2 文件选。", { name: e.name, p: bases().join("、"), last }));
     }

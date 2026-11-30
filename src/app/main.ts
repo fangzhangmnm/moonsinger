@@ -1537,13 +1537,16 @@ let embedSoftLimit = 10e6;
 const sources = createSoundSources({ progress: (m) => progress(m), roleLabel: () => roleLabel(curRole()), removed: (id) => id === GS.id && libRemoved("gs"),
   // 设备上没有、真的要联网下载音源库文件时，明着说一行（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）：
   //   只有顶栏底边那条细线时看不出在等什么；下完 / 失败就收（失败另有报错）
-  downloading: (e, pct) => {
-    if (pct === null) { dlNotice?.close(); dlNotice = null; dlPct = -1; return; }
-    if (pct === dlPct) return; dlPct = pct;
-    const text = _t("第一次用「{name}」：正在下载 {mb} MB，{pct}%。下完存在这台设备上，以后不用再下。", { name: e.name, mb: Math.round(e.bytes / 1048576), pct });
+  downloading: (e, pct, note) => {
+    finder.setDownloadPct(pct);   // 「选这个」按钮上也写「下载中 N%」（v0.18.4）
+    if (pct === null) { dlNotice?.close(); dlNotice = null; dlPct = -1; dlNote = ""; return; }
+    if (note) dlNote = note;   // 换了地址：这一句一直挂着，直到下完
+    else if (pct === dlPct) return;
+    dlPct = pct;
+    const text = (dlNote ? `${dlNote}。` : "") + _t("第一次用「{name}」：正在下载 {mb} MB，{pct}%。下完存在这台设备上，以后不用再下。", { name: e.name, mb: Math.round(e.bytes / 1048576), pct });
     if (dlNotice?.isOpen()) dlNotice.setText(text); else dlNotice = showNotice({ id: "sound-download", level: "info", text, dismissible: false });   // 百分比变了原地改字，不重建（不闪）
   } });
-let dlNotice: NoticeHandle | null = null, dlPct = -1;   // 乐器音色库被人删了 = 解析链不自己去拿整包（v0.17.25）
+let dlNotice: NoticeHandle | null = null, dlPct = -1, dlNote = "";   // 乐器音色库被人删了 = 解析链不自己去拿整包（v0.17.25）
 
 // ── 导出歌声（user「基于wxhw的经验分享是可以很早就做」）：照 WXHW 的形状——先生成，再弹「好了」面板，
 //    点「分享」那一下才调系统分享（iOS Safari 只认用户手势里的 navigator.share）；没有分享的（桌面 / Quest）= 下载。

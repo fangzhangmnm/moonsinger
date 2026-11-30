@@ -5831,6 +5831,9 @@ var S = {
   "\u5C0F\u6708\u76F8\u88AB\u4F60\u5220\u4E86": { en: "Tsukuyomi-chan was deleted by you" },
   "\u4E50\u5668\u97F3\u8272\u5E93\u88AB\u4F60\u5220\u4E86": { en: "The instrument library was deleted by you" },
   "\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927": { en: "Larger than the catalog says" },
+  "{s} \u79D2\u6CA1\u6709\u8FDB\u5C55": { en: "no progress for {s} s" },
+  "{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B": { en: "{host}: {why}; switching to {next} and starting over" },
+  "\u4E0B\u8F7D\u4E2D {pct}%": { en: "Downloading {pct}%" },
   "\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09": { en: "Wrong size ({o} \u2260 {bytes})" },
   "\u5185\u5BB9\u548C\u76EE\u5F55\u91CC\u9489\u7684\u4E0D\u4E00\u6837\uFF08sha256 {p}\u2026 \u2260 {p2}\u2026\uFF09\uFF0C\u6CA1\u6709\u7528\u5B83": { en: "Content differs from the hash pinned in the catalog (sha256 {p}\u2026 \u2260 {p2}\u2026), so it wasn't used" },
   "\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002": { en: "Couldn't get \u201C{name}\u201D (tried {p}). Last attempt: {last}. You can change the sound library source in Settings, or choose from a local .sf2 file." },
@@ -6493,7 +6496,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.18.3-2026-11-30";
+var APP_VERSION = "v0.18.4-2026-11-30";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -17435,9 +17438,9 @@ function engrave(song, o10) {
       yCur += T3(PAPER_H);
     };
     const present = o10.parts.filter((p2) => paper.tracks[p2.id]), visible = present.filter((p2) => !p2.hidden), hiddenParts = present.filter((p2) => p2.hidden);
-    const hostOf = (id2) => song.parts.find((x2) => x2.id === id2)?.host;
+    const hostOf2 = (id2) => song.parts.find((x2) => x2.id === id2)?.host;
     const editingHere = !o10.foldAll && o10.at.paper === paper.id ? o10.at.part : null;
-    const famOf = (id2) => hostOf(id2) ?? (song.parts.some((x2) => x2.host === id2) ? id2 : null);
+    const famOf = (id2) => hostOf2(id2) ?? (song.parts.some((x2) => x2.host === id2) ? id2 : null);
     const famIds = [...new Set(visible.map((p2) => famOf(p2.id)).filter((x2) => !!x2))];
     const famHere = (fid) => visible.filter((p2) => famOf(p2.id) === fid);
     const fold = famIds.filter((fid) => famHere(fid).length >= 2 && !(editingHere !== null && famOf(editingHere) === fid)).map((fid) => ({ host: fid, members: famHere(fid) }));
@@ -20799,8 +20802,8 @@ var ScoreView = class {
     const L2 = this.layout;
     if (!L2 || !this.rules.edit) return;
     const fb = { paper, host: host2 };
-    const song = this.host.get().song, hostOf = (id2) => song.parts.find((p2) => p2.id === id2)?.host;
-    const inFam = (id2) => id2 === fb.host || hostOf(id2) === fb.host, loose = (id2) => !hostOf(id2) && !song.parts.some((p2) => p2.host === id2);
+    const song = this.host.get().song, hostOf2 = (id2) => song.parts.find((p2) => p2.id === id2)?.host;
+    const inFam = (id2) => id2 === fb.host || hostOf2(id2) === fb.host, loose = (id2) => !hostOf2(id2) && !song.parts.some((p2) => p2.host === id2);
     const order = [...new Set(L2.systems.filter((r10) => r10.paper === fb.paper).map((r10) => realPart(r10.part)))], idx = order.map((id2, i10) => inFam(id2) ? i10 : -1).filter((i10) => i10 >= 0);
     const first = Math.min(...idx), last2 = Math.max(...idx);
     const next2 = order.slice(last2 + 1).find(loose) ?? [...order.slice(0, first)].reverse().find(loose) ?? order.slice(last2 + 1)[0] ?? null;
@@ -36777,28 +36780,62 @@ async function readFolder(path, opts) {
   return out;
 }
 async function readSite(path, opts) {
-  const r10 = await fetch(siteUrl(path), opts.revalidate ? { cache: "no-cache" } : void 0);
-  if (!r10.ok) throw new Error(`${path}\uFF1AHTTP ${r10.status}`);
-  let out;
-  if (opts.onProgress && r10.body) {
-    const total = Number(r10.headers.get("content-length") ?? 0), reader = r10.body.getReader(), chunks2 = [];
-    let got2 = 0;
-    for (; ; ) {
-      const { value, done: done2 } = await reader.read();
-      if (done2) break;
-      chunks2.push(value);
-      got2 += value.length;
-      opts.onProgress(got2, total || got2);
-    }
-    out = new Uint8Array(got2);
-    let at3 = 0;
-    for (const c10 of chunks2) {
-      out.set(c10, at3);
-      at3 += c10.length;
-    }
-  } else out = new Uint8Array(await r10.arrayBuffer());
-  if (opts.sha256 && await sha256Hex(out) !== opts.sha256) throw new Error(_t("{path}\uFF1A\u548C app \u91CC\u9489\u7684\u54C8\u5E0C\u5BF9\u4E0D\u4E0A\uFF08\u88AB\u6539\u8FC7\u6216\u574F\u4E86\uFF09", { path }));
-  return out;
+  const stall = opts.stallMs ? stallWatch(opts.stallMs) : null;
+  try {
+    const r10 = await fetch(siteUrl(path), { ...opts.revalidate ? { cache: "no-cache" } : {}, ...stall ? { signal: stall.signal } : {} });
+    if (!r10.ok) throw new Error(`${path}\uFF1AHTTP ${r10.status}`);
+    stall?.poke();
+    let out;
+    if ((opts.onProgress || stall) && r10.body) {
+      const total = Number(r10.headers.get("content-length") ?? 0), reader = r10.body.getReader(), chunks2 = [];
+      let got2 = 0;
+      for (; ; ) {
+        const { value, done: done2 } = await reader.read();
+        if (done2) break;
+        stall?.poke();
+        chunks2.push(value);
+        got2 += value.length;
+        opts.onProgress?.(got2, total || got2);
+      }
+      out = new Uint8Array(got2);
+      let at3 = 0;
+      for (const c10 of chunks2) {
+        out.set(c10, at3);
+        at3 += c10.length;
+      }
+    } else out = new Uint8Array(await r10.arrayBuffer());
+    if (opts.sha256 && await sha256Hex(out) !== opts.sha256) throw new Error(_t("{path}\uFF1A\u548C app \u91CC\u9489\u7684\u54C8\u5E0C\u5BF9\u4E0D\u4E0A\uFF08\u88AB\u6539\u8FC7\u6216\u574F\u4E86\uFF09", { path }));
+    return out;
+  } catch (e10) {
+    if (stall?.fired) throw new StallError(opts.stallMs);
+    throw e10;
+  } finally {
+    stall?.stop();
+  }
+}
+var StallError = class extends Error {
+  constructor(ms) {
+    super(_t("{s} \u79D2\u6CA1\u6709\u8FDB\u5C55", { s: Math.round(ms / 1e3) }));
+    this.name = "StallError";
+  }
+};
+function stallWatch(ms) {
+  const ac2 = new AbortController();
+  let fired = false, t10 = null;
+  const arm = () => {
+    if (t10 !== null) clearTimeout(t10);
+    t10 = setTimeout(() => {
+      fired = true;
+      ac2.abort();
+    }, ms);
+  };
+  arm();
+  return { signal: ac2.signal, poke: arm, stop: () => {
+    if (t10 !== null) clearTimeout(t10);
+    t10 = null;
+  }, get fired() {
+    return fired;
+  } };
 }
 function getBytes(path, opts = {}) {
   if (!fromFolder()) return readSite(path, opts);
@@ -36828,15 +36865,15 @@ function siteFile(name) {
   };
   switch (name) {
     case "singer-worker":
-      return pick3(() => "singer-worker-09c6fd021009.mjs");
+      return pick3(() => "singer-worker-30fe889b2e45.mjs");
     case "mp3-worker":
       return pick3(() => "mp3-worker-da08b4c8433f.mjs");
     case "studio-worklet":
       return pick3(() => "studio-worklet-3c8e50977d99.mjs");
     case "layout-worker":
-      return pick3(() => "layout-worker-8903cb643564.mjs");
+      return pick3(() => "layout-worker-25d80227b936.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-a316bfbed895.mjs");
+      return pick3(() => "encode-worker-1c520adad8e2.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -38549,53 +38586,92 @@ var LibRemovedError = class extends Error {
 };
 
 // src/sources/sounds.ts
+var hostOf = (u2) => {
+  try {
+    return new URL(u2).host;
+  } catch {
+    return u2;
+  }
+};
 var PART_BYTES = 24 * 1024 * 1024;
-async function fetchFromMirror(base2, file, bytes, onProgress) {
+async function fetchFromMirror(base2, file, bytes, onProgress, stallMs = STALL_MS) {
   const out = new Uint8Array(bytes);
   try {
-    await streamInto(`${base2}/${file}`, out, 0, bytes, onProgress);
+    await streamInto(`${base2}/${file}`, out, 0, bytes, onProgress, stallMs);
     return out;
   } catch (whole) {
-    if (bytes <= PART_BYTES) throw whole;
+    if (bytes <= PART_BYTES || whole instanceof StallError) throw whole;
     let o10 = 0;
-    for (let i10 = 0; o10 < bytes; i10++) o10 = await streamInto(`${base2}/${file}.part-${String(i10).padStart(3, "0")}`, out, o10, Math.min(bytes, o10 + PART_BYTES), onProgress);
+    for (let i10 = 0; o10 < bytes; i10++) o10 = await streamInto(`${base2}/${file}.part-${String(i10).padStart(3, "0")}`, out, o10, Math.min(bytes, o10 + PART_BYTES), onProgress, stallMs);
     return out;
   }
 }
-async function streamInto(url, out, from, to2, onProgress) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  let o10 = from;
-  const rd2 = res.body?.getReader();
-  if (!rd2) {
-    const b3 = new Uint8Array(await res.arrayBuffer());
-    if (from + b3.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
-    out.set(b3, from);
-    o10 = from + b3.length;
-    onProgress(o10);
-  } else for (; ; ) {
-    const { done: done2, value } = await rd2.read();
-    if (done2) break;
-    if (o10 + value.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
-    out.set(value, o10);
-    o10 += value.length;
-    onProgress(o10);
+var STALL_MS = 2e4;
+async function streamInto(url, out, from, to2, onProgress, stallMs) {
+  const w2 = stallWatch(stallMs);
+  try {
+    const res = await fetch(url, { signal: w2.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    w2.poke();
+    let o10 = from;
+    const rd2 = res.body?.getReader();
+    if (!rd2) {
+      const b3 = new Uint8Array(await res.arrayBuffer());
+      if (from + b3.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
+      out.set(b3, from);
+      o10 = from + b3.length;
+      onProgress(o10);
+    } else for (; ; ) {
+      const { done: done2, value } = await rd2.read();
+      if (done2) break;
+      w2.poke();
+      if (o10 + value.length > to2) throw new Error(_t("\u6BD4\u76EE\u5F55\u91CC\u8BF4\u7684\u5927"));
+      out.set(value, o10);
+      o10 += value.length;
+      onProgress(o10);
+    }
+    if (o10 !== to2) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o10 - from, bytes: to2 - from }));
+    return o10;
+  } catch (e10) {
+    if (w2.fired) throw new StallError(stallMs);
+    throw e10;
+  } finally {
+    w2.stop();
   }
-  if (o10 !== to2) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o10 - from, bytes: to2 - from }));
-  return o10;
 }
 function createSoundSources(o10) {
   let source = SOUNDS_SOURCE_DEFAULT;
   const bases = () => [.../* @__PURE__ */ new Set([new URL("pwa-sounds", location.href).href, source.trim().replace(/\/+$/, "") || SOUNDS_SOURCE_DEFAULT, ...SOUNDS_MIRRORS])];
   const session = /* @__PURE__ */ new Map();
+  const inflight2 = /* @__PURE__ */ new Map();
   async function fetchSound(e10, onProgress) {
     const hit2 = await cachedSound(e10.sha256);
     if (hit2) return hit2;
-    let last2 = "";
-    const sameSite = bases()[0], report = onProgress;
-    onProgress = (d3) => {
+    const cur = inflight2.get(e10.sha256);
+    if (cur) {
+      cur.listeners.add(onProgress);
+      if (cur.done) onProgress(cur.done);
+      try {
+        return await cur.p;
+      } finally {
+        cur.listeners.delete(onProgress);
+      }
+    }
+    const job = { p: null, listeners: /* @__PURE__ */ new Set([onProgress]), done: 0 };
+    job.p = fetchShared(e10, (d3) => {
+      job.done = d3;
+      for (const f2 of job.listeners) f2(d3);
+    }).finally(() => inflight2.delete(e10.sha256));
+    inflight2.set(e10.sha256, job);
+    return job.p;
+  }
+  async function fetchShared(e10, report) {
+    let last2 = "", pct2 = 0;
+    const sameSite = bases()[0], stallMs = o10.stallMs ?? STALL_MS;
+    const onProgress = (d3) => {
       report(d3);
-      o10.downloading?.(e10, Math.min(100, Math.round(d3 / e10.bytes * 100)));
+      pct2 = Math.min(100, Math.round(d3 / e10.bytes * 100));
+      o10.downloading?.(e10, pct2);
     };
     o10.downloading?.(e10, 0);
     try {
@@ -38604,14 +38680,15 @@ function createSoundSources(o10) {
       o10.downloading?.(e10, null);
     }
     async function fetchNet() {
-      for (const base2 of bases()) {
+      const all = bases();
+      for (const [i10, base2] of all.entries()) {
         try {
           let out, o11;
           if (base2 === sameSite) {
-            out = await getBytes(`pwa-sounds/${e10.file}`, { onProgress: (d3) => onProgress(d3) });
+            out = await getBytes(`pwa-sounds/${e10.file}`, { onProgress: (d3) => onProgress(d3), stallMs });
             o11 = out.length;
           } else {
-            out = await fetchFromMirror(base2, e10.file, e10.bytes, onProgress);
+            out = await fetchFromMirror(base2, e10.file, e10.bytes, onProgress, stallMs);
             o11 = out.length;
           }
           if (o11 !== e10.bytes) throw new Error(_t("\u5927\u5C0F\u4E0D\u5BF9\uFF08{o} \u2260 {bytes}\uFF09", { o: o11, bytes: e10.bytes }));
@@ -38621,6 +38698,8 @@ function createSoundSources(o10) {
           return out;
         } catch (err2) {
           last2 = `${base2}\uFF1A${err2.message}`;
+          const next2 = all[i10 + 1];
+          if (err2 instanceof StallError && next2) o10.downloading?.(e10, 0, _t("{host} {why}\uFF0C\u6362\u6210 {next} \u91CD\u65B0\u4E0B", { host: hostOf(base2), why: err2.message, next: hostOf(next2) }));
         }
       }
       throw new Error(_t("\u300C{name}\u300D\u62FF\u4E0D\u5230\uFF08\u8BD5\u8FC7 {p}\uFF09\u3002\u6700\u540E\u4E00\u6B21\uFF1A{last}\u3002\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6362\u97F3\u6E90\u5E93\u6765\u6E90\uFF0C\u6216\u4ECE\u672C\u673A .sf2 \u6587\u4EF6\u9009\u3002", { name: e10.name, p: bases().join("\u3001"), last: last2 }));
@@ -46281,6 +46360,23 @@ var Finder = class {
       this.markJump();
     }
   }
+  /** 点了「选这个」、还没换上的那一行（key）+ 音源库正在下载的百分比（null = 没在下）：那一行的按钮写「下载中 N%」（v0.18.4；user 11-30「「选这个」按钮上直接显示「下载中 37%」」）。 */
+  castKey = null;
+  dlPct = null;
+  setDownloadPct(pct2) {
+    this.dlPct = pct2;
+    this.paintCast();
+  }
+  castLabel(key) {
+    return key === this.castKey && this.dlPct !== null ? _t("\u4E0B\u8F7D\u4E2D {pct}%", { pct: this.dlPct }) : _t("\u9009\u8FD9\u4E2A");
+  }
+  paintCast() {
+    for (const b3 of this.el.querySelectorAll('[data-v="cast"]')) {
+      const k2 = b3.closest("[data-p]")?.dataset.p ?? "", t10 = this.castLabel(k2);
+      if (b3.textContent !== t10) b3.textContent = t10;
+      b3.classList.toggle("is-busy", t10 !== _t("\u9009\u8FD9\u4E2A"));
+    }
+  }
   /** 顶条「键盘」钮亮不亮（宿主在键盘开 / 关时告诉它）。 */
   setPadShown(on2) {
     this.el.querySelector(".finder-pad")?.classList.toggle("is-on", on2);
@@ -46415,7 +46511,16 @@ var Finder = class {
         return;
       }
       if (v === "cast") {
-        await this.host.cast(pick3);
+        this.castKey = key;
+        this.paintCast();
+        try {
+          await this.host.cast(pick3);
+        } finally {
+          if (this.castKey === key) {
+            this.castKey = null;
+            this.paintCast();
+          }
+        }
         return;
       }
       if (v === "trynew") {
@@ -46617,7 +46722,7 @@ var Finder = class {
   }
   /** 一位能演的（一行）：名字 + 小字 + 「▶ 听开头」「选这个」。目录里的提供者和自己文件里的那几件共用（v0.16.37）。 */
   provHtml(key, label, note3, playable, sub = false) {
-    return `<div class="prov${this.selected === key ? " is-on" : ""}${sub ? " sub" : ""}" data-p="${esc6(key)}"><div class="prov-l"><b>${sub ? `<span class="prov-tag">${_t("\u9876\u66FF")}</span>` : ""}${label}</b>${note3 ? `<small>${note3}</small>` : ""}</div><div class="prov-b">${playable ? `<button class="btn" data-v="play" title="${_t("\u7528\u5B83\u653E\u8FD9\u6761\u58F0\u90E8\u7684\u5F00\u5934")}">${_t("\u25B6 \u542C\u5F00\u5934")}</button>` : ""}${this.playOnly || !this.host.tryNew || !this.host.canTryNew?.() ? "" : `<button class="btn prov-try" data-v="trynew" title="${_t("\u5148\u4E0D\u6362\uFF1A\u52A0\u4E00\u4E2A\u65B0\u58F0\u90E8\u653E\u5B83\uFF0C\u5F00\u300C\u5F39\u300D\u770B\u7740\u8C31\u5F39\u7740\u8BD5\uFF08\u53F0\u4E0A\u8FD9\u4F4D\u4E0D\u52A8\uFF09")}" aria-label="${_t("\u52A0\u6210\u65B0\u58F0\u90E8\u8BD5\u8BD5")}">${_t("\uFF0B \u58F0\u90E8")}</button>`}${this.playOnly ? "" : `<button class="btn primary" data-v="cast" title="${_t("\u9009\u5B83\u6765\u6F14\u8FD9\u4E2A\u58F0\u90E8\uFF08\u76EE\u5F55\u4E0D\u5173\uFF0C\u53EF\u4EE5\u63A5\u7740\u6362\uFF09")}">${_t("\u9009\u8FD9\u4E2A")}</button>`}</div></div>`;
+    return `<div class="prov${this.selected === key ? " is-on" : ""}${sub ? " sub" : ""}" data-p="${esc6(key)}"><div class="prov-l"><b>${sub ? `<span class="prov-tag">${_t("\u9876\u66FF")}</span>` : ""}${label}</b>${note3 ? `<small>${note3}</small>` : ""}</div><div class="prov-b">${playable ? `<button class="btn" data-v="play" title="${_t("\u7528\u5B83\u653E\u8FD9\u6761\u58F0\u90E8\u7684\u5F00\u5934")}">${_t("\u25B6 \u542C\u5F00\u5934")}</button>` : ""}${this.playOnly || !this.host.tryNew || !this.host.canTryNew?.() ? "" : `<button class="btn prov-try" data-v="trynew" title="${_t("\u5148\u4E0D\u6362\uFF1A\u52A0\u4E00\u4E2A\u65B0\u58F0\u90E8\u653E\u5B83\uFF0C\u5F00\u300C\u5F39\u300D\u770B\u7740\u8C31\u5F39\u7740\u8BD5\uFF08\u53F0\u4E0A\u8FD9\u4F4D\u4E0D\u52A8\uFF09")}" aria-label="${_t("\u52A0\u6210\u65B0\u58F0\u90E8\u8BD5\u8BD5")}">${_t("\uFF0B \u58F0\u90E8")}</button>`}${this.playOnly ? "" : `<button class="btn primary${this.castLabel(key) !== _t("\u9009\u8FD9\u4E2A") ? " is-busy" : ""}" data-v="cast" title="${_t("\u9009\u5B83\u6765\u6F14\u8FD9\u4E2A\u58F0\u90E8\uFF08\u76EE\u5F55\u4E0D\u5173\uFF0C\u53EF\u4EE5\u63A5\u7740\u6362\uFF09")}">${this.castLabel(key)}</button>`}</div></div>`;
   }
   /** 打开的 .sf2 那一组（列表最上面；施工单 §4.3）：按 乐器 / 变体 / 鼓组 分小节，一件一行；点一行 = 试听，「选这个」= 换上。
    *  搜索框里有字 = 只列名字里有它的。组头的 × = 收起这一组（字节一起放掉）。 */
@@ -64870,22 +64975,26 @@ var sources = createSoundSources({
   removed: (id2) => id2 === GS.id && libRemoved("gs"),
   // 设备上没有、真的要联网下载音源库文件时，明着说一行（v0.18.1；user 2026-11-29「让吉他上场的那一下卡…也许反而是因为在下载sf2？」→「改，推」）：
   //   只有顶栏底边那条细线时看不出在等什么；下完 / 失败就收（失败另有报错）
-  downloading: (e10, pct2) => {
+  downloading: (e10, pct2, note3) => {
+    finder.setDownloadPct(pct2);
     if (pct2 === null) {
       dlNotice?.close();
       dlNotice = null;
       dlPct = -1;
+      dlNote = "";
       return;
     }
-    if (pct2 === dlPct) return;
+    if (note3) dlNote = note3;
+    else if (pct2 === dlPct) return;
     dlPct = pct2;
-    const text2 = _t("\u7B2C\u4E00\u6B21\u7528\u300C{name}\u300D\uFF1A\u6B63\u5728\u4E0B\u8F7D {mb} MB\uFF0C{pct}%\u3002\u4E0B\u5B8C\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u4EE5\u540E\u4E0D\u7528\u518D\u4E0B\u3002", { name: e10.name, mb: Math.round(e10.bytes / 1048576), pct: pct2 });
+    const text2 = (dlNote ? `${dlNote}\u3002` : "") + _t("\u7B2C\u4E00\u6B21\u7528\u300C{name}\u300D\uFF1A\u6B63\u5728\u4E0B\u8F7D {mb} MB\uFF0C{pct}%\u3002\u4E0B\u5B8C\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u4EE5\u540E\u4E0D\u7528\u518D\u4E0B\u3002", { name: e10.name, mb: Math.round(e10.bytes / 1048576), pct: pct2 });
     if (dlNotice?.isOpen()) dlNotice.setText(text2);
     else dlNotice = showNotice({ id: "sound-download", level: "info", text: text2, dismissible: false });
   }
 });
 var dlNotice = null;
 var dlPct = -1;
+var dlNote = "";
 var mp3Scope = "all";
 function openIssuesSheet() {
   ui2.close();
@@ -70133,4 +70242,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-c33f76b63668.mjs.map
+//# sourceMappingURL=moonsinger-779398f18f17.mjs.map
