@@ -55,12 +55,14 @@
     <!-- 标签页 = user 手画的 32 像素档（原样 1:1）；icon.svg 不挂这里，免得浏览器拿矢量缩到 16 px 盖掉它。详 ai-docs/20261011-icon-tiers.md -->
     <link rel="icon" href="./icon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon-180.png" />
-    <link rel="stylesheet" href="./vendor/internal-css/workbench-elements.css?v=2e946d9f7dbf" />
-    <link rel="stylesheet" href="./vendor/internal-css/gallery.css?v=2e946d9f7dbf" />
-    <link rel="stylesheet" href="./styles.css?v=2e946d9f7dbf" />
+    <link rel="stylesheet" href="./vendor/internal-css/workbench-elements.css?v=60b99771ad96" />
+    <link rel="stylesheet" href="./vendor/internal-css/gallery.css?v=60b99771ad96" />
+    <link rel="stylesheet" href="./styles.css?v=60b99771ad96" />
     <script src="./boot-guard.js"></script>
   </head>
   <body>
+    <!-- 状态栏填色条：iOS 26/27 主屏 app 在顶部正中往下 4px 找铺满宽度的 fixed 元素、拿它的底色填状态栏，找不到就加模糊带。顶栏 #bar 不是 fixed，所以垫这一条在所有内容后面（z-index:-1，看不见、不挡点击）。见家族根 ai-docs/20261210-ios-standalone-top-blur-bottom-gap-survey.md -->
+    <div class="ios-status-fill" aria-hidden="true"></div>
     <!-- ICON-SPRITE:BEGIN — 由 scripts/inline-sprites.py 生成，勿手改 -->
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">
 <!--
@@ -267,6 +269,6 @@
         <aside id="padPanel" class="pad-panel"></aside>
       </main>
     </div>
-    <script type="module" src="./dist/moonsinger-3d0fa3873de5.mjs"></script>
+    <script type="module" src="./dist/moonsinger-794afefe0611.mjs"></script>
   </body>
 </html>

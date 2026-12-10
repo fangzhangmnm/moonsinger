@@ -18,6 +18,7 @@
   --start: #2f8f5b;   /* 起点的小旗（⟲ 从这儿重放） */
   --ghost: #a9b4c2;
   --z-menu: 300;      /* 浮在 body 上的小菜单 / 滚轮 / 提示条：盖过歌库一屏和「即兴」叠上来的舞台（v0.9.43：滑窗的滚轮原来写死 40，即兴时压在下面点不出来） */
+  --z-under: -1;      /* 垫在所有内容后面（iOS 状态栏填色条 .ios-status-fill）
   --z-float: 30;      /* 谱面上浮着的小钮（1:1）：在谱之上、在任何一屏之下 */
   --z-overlay: 250;   /* 歌库一屏（在 menu 之下：图库包的卡片菜单 / 弹层用 --z-menu，要压在屏上面） */
   --z-window: 200;    /* 参考窗（@internal/reference-window 读这个名字）：谱 / pad 之上，歌库一屏和菜单之下（2026-10-08 深夜 v0.8） */
@@ -49,6 +50,8 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
   font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", sans-serif; font-size: 14px;
   touch-action: pan-x pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }   /* pan-x pan-y（不是 manipulation）= 哪儿都不许捏合缩放网页（Chromium 系触屏；WebKit 另有 gesturestart 拦）；谱面自己的捏合在 .score 上（touch-action: none）。2026-10-21 */
+/* iOS 状态栏填色条（index.html 里的说明）：颜色 = 顶栏的 --panel，状态栏和顶栏连成一片 */
+.ios-status-fill { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: var(--z-under); background-color: var(--panel); pointer-events: none; }
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 /* 下拉框（7-T，2026-11-12）= 界面零件库的下拉标准件（src/ui/dropdown.ts：一颗按钮，排版和右下角小三角归库的 .select-field）。这里只给一个「像输入框」的底子，
