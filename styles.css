@@ -59,7 +59,7 @@ button, input, select { font: inherit; color: inherit; }
 /* 列宽 minmax(0, 1fr)：里面的内容（谱面 SVG 按上一次的宽度画的）不许把整页撑宽——转屏 / PWA 启动时会卡在宽的那次（2026-10-07 user 截图「pwa的时候好像宽度超了」）；
    border-box：安全区的内边距算在 100% 里面（PWA 全屏时不再多出一截） */
 #app { height: calc(100% - var(--kb-offset, 0px)); box-sizing: border-box;   /* --kb-offset = iOS 软键盘占掉的高度（main.ts visualViewport）：整个 app 缩到键盘上面，谱的最底下才滚得到 */ display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+  padding: var(--safe-top) var(--safe-right) 0 var(--safe-left); }   /* 底边不让 home indicator（user 2026-12-10：「如果是app的外框的话去掉，即使需要也是应该是键盘的事情」）；零件自己要躲的各自躲 */
 
 /* 顶栏 */
 /* 顶栏只有一行（2026-10-07）：左 = 文件钮 + 文件名，中 = 走带条（居中），右 = 键盘 + 扳手；文件名太长省略号 */
