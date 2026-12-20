@@ -6502,7 +6502,7 @@ function dynDepiction(d3, notation) {
 }
 
 // src/version.ts
-var APP_VERSION = "v0.18.8-2026-12-10";
+var APP_VERSION = "v0.18.9-2026-12-20";
 
 // src/deployment.ts
 function detectDeployment(protocol, marker) {
@@ -36879,7 +36879,7 @@ function siteFile(name) {
     case "layout-worker":
       return pick3(() => "layout-worker-412e0117a872.mjs");
     case "encode-worker":
-      return pick3(() => "encode-worker-c01b8f84d9ff.mjs");
+      return pick3(() => "encode-worker-22874f1180e9.mjs");
   }
 }
 var inFolder = () => deployment() === "local";
@@ -70549,4 +70549,4 @@ void midi.resume();
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-//# sourceMappingURL=moonsinger-e5afd2b00cc8.mjs.map
+//# sourceMappingURL=moonsinger-84e902bcf097.mjs.map
