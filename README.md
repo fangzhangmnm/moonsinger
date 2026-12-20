@@ -122,8 +122,8 @@ Illustration of Tsukuyomi-chan in the banner: fangzhangmnm.
 
 ## License
 
-- The code and docs written in this repo: MIT ([LICENSE](LICENSE)). Most of the code was written with Claude Code.
+- The code and docs written in this repo: MITNC-1.0 ([LICENSE](LICENSE), https://github.com/the-shop/mitnc). Most of the code was written with Claude Code.
 - Third-party code and fonts under `vendor/` keep their own licenses: Bravura (SIL OFL 1.1), LAME (LGPL v2, our own WASM build, `vendor/lame/`), WORLD (modified BSD). The original texts are in each folder.
-- `assets/preview/` (the preview vowel table) is sung by Tsukuyomi-chan and falls under her terms above, not MIT.
+- `assets/preview/` (the preview vowel table) is sung by Tsukuyomi-chan and falls under her terms above, not MITNC-1.0.
 - Models (packs from the family repo `pwa-models`) carry their own licenses.
 - Instruments: GeneralUser GS 2.0.3 by S. Christian Collins, via the family sound repo `pwa-sounds`.
