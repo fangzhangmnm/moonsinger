@@ -7,10 +7,11 @@
 Sing before writing a song. MoonSinger is an open-source music-making app (a DAW) that runs in the browser, on iPad, phones, and desktops. Write staff notation and lyrics, let Tsukuyomi-chan sing them, arrange with GS instruments, mix, and export an mp3. No account, no installation, no server.
 
 - **Use it:** https://sing.weebpaint.com/
+- **User guide:** [English](https://sing.weebpaint.com/manual/) · [简体中文](https://sing.weebpaint.com/manual/zh/)
 - **Standalone version:** a zip that runs from a double-click on `index.html` — [GitHub Releases](https://github.com/fangzhangmnm/moonsinger/releases) or [itch.io](https://fangzhangmnm.itch.io/moonsinger).
 - **Video:** [MoonSinger tech demo on YouTube](https://www.youtube.com/watch?v=llTEyZCwDPs)
 
-> as-of v0.15.4 · 2026-11-06
+> User guide and feature notes reviewed against v0.17.61 · 2026-12-29
 
 ![MoonSinger on a desktop browser: a multi-part score playing, with the current bar highlighted](README.files/score-playing-desktop.png)
 
@@ -27,6 +28,7 @@ Singing
 Writing
 
 - Real staff notation: multiple parts, multiple sheets (sections), grand staff, clefs, octave lines, repeats and jumps.
+- Switch between staff notation, numbered notation (jianpu) and letter notation. Use Jam to try out a melody before putting it on the score.
 - A touch keyboard for iPad and phones, modeled on the Donner MEDO: keys are scale degrees and follow the key and mode.
 - Computer keyboard, mouse, and pen input; MIDI keyboards in browsers with Web MIDI.
 - Undo and redo for the score, the casting, and the mix.
@@ -72,14 +74,14 @@ Open https://sing.weebpaint.com/ in the browser, then:
 
 ## Shortcuts
 
-The generated list is in [docs/keys.md](docs/keys.md) (Chinese for now).
+See the keyboard tables for writing, editing and Jam in [English](https://sing.weebpaint.com/manual/#keys) or [简体中文](https://sing.weebpaint.com/manual/zh/#keys). The [generated Chinese reference](docs/keys.md) is also available in this repository.
 
 Basics: `1`–`7` write a note, `0` a rest, `Space` plays, `Ctrl+S` saves.
 
 ## Coming soon
 
 - Live recording of your own singing and playing.
-- Numbered notation (jianpu) and piano roll.
+- Piano roll.
 - A math-and-code DSP interface, for AIs that want to make music.
 
 ## Technical notes

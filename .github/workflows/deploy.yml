@@ -59,6 +59,15 @@ jobs:
           fi
           compose main-tree site/dev
 
+      # Read key bindings, translations and icons from the release served at /.
+      - uses: actions/setup-node@v4
+        if: steps.prod.outcome == 'success'
+        with:
+          node-version: 24
+      - name: Build bilingual guide and search index
+        if: steps.prod.outcome == 'success' && hashFiles('main-tree/scripts/manual/build.mjs') != ''
+        run: node main-tree/scripts/manual/build.mjs prod-tree site
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
